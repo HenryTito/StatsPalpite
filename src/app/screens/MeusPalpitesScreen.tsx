@@ -1,16 +1,19 @@
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApiError } from '../../core/api/ApiError';
 import type { Prediction } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
 import { useI18n } from '../../core/i18n';
 import { colors, spacing } from '../../core/theme';
-import { AsyncBoundary, Badge, BadgeTone, Card, Screen, TopBar } from '../../core/ui';
+import { AsyncBoundary, Badge, BadgeTone, Button, Card, Icon, Screen, TopBar } from '../../core/ui';
 import { predictionRepository } from '../../infrastructure/repositories/apiRepositories';
 
 type Aba = 'pending' | 'settled';
+
+/** Sem segundo toque neste tempo, o cancelamento armado se desfaz sozinho. */
+const DESARMAR_EM_MS = 6000;
 
 /** Selo de situação no canto do card. */
 function statusBadge(
@@ -31,8 +34,21 @@ function statusBadge(
 
 export function MeusPalpitesScreen() {
   const { t, formatDate, formatTime } = useI18n();
+  const navigation = useNavigation();
   const [aba, setAba] = useState<Aba>('pending');
   const [refreshing, setRefreshing] = useState(false);
+  /** Palpite com o cancelamento armado, à espera do segundo toque (RF41). */
+  const [armado, setArmado] = useState<string | null>(null);
+  const [cancelando, setCancelando] = useState(false);
+  const [erroCancelamento, setErroCancelamento] = useState<{ id: string; message: string } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!armado) return undefined;
+    const timer = setTimeout(() => setArmado(null), DESARMAR_EM_MS);
+    return () => clearTimeout(timer);
+  }, [armado]);
 
   const { data, loading, error, reload } = useAsync(() => predictionRepository.mine(aba), [aba]);
 
@@ -58,31 +74,27 @@ export function MeusPalpitesScreen() {
     setRefreshing(false);
   }, [reload]);
 
-  /** Cancelamento com confirmação em duas etapas, como pede o RF41. */
-  const cancelar = useCallback(
-    (prediction: Prediction) => {
-      Alert.alert(
-        t('prediction.cancel'),
-        `${prediction.match?.homeTeam} x ${prediction.match?.awayTeam}`,
-        [
-          { text: t('common.cancel'), style: 'cancel' },
-          {
-            text: t('common.confirm'),
-            style: 'destructive',
-            onPress: async () => {
-              try {
-                await predictionRepository.cancel(prediction.id);
-                reload();
-              } catch (caught) {
-                Alert.alert(
-                  t('common.error'),
-                  caught instanceof ApiError ? caught.message : t('common.error'),
-                );
-              }
-            },
-          },
-        ],
-      );
+  /**
+   * Cancelamento em duas etapas (RF41): o primeiro toque só arma e mostra o
+   * que será cancelado; o segundo, num botão diferente, confirma. Um toque
+   * acidental nunca cancela nada.
+   */
+  const confirmarCancelamento = useCallback(
+    async (prediction: Prediction) => {
+      setCancelando(true);
+      setErroCancelamento(null);
+      try {
+        await predictionRepository.cancel(prediction.id);
+        setArmado(null);
+        reload();
+      } catch (caught) {
+        setErroCancelamento({
+          id: prediction.id,
+          message: caught instanceof ApiError ? caught.message : t('prediction.cancelFailed'),
+        });
+      } finally {
+        setCancelando(false);
+      }
     },
     [reload, t],
   );
@@ -108,7 +120,10 @@ export function MeusPalpitesScreen() {
               return (
                 <Pressable
                   key={item}
-                  onPress={() => setAba(item)}
+                  onPress={() => {
+                    setAba(item);
+                    setArmado(null);
+                  }}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: ativa }}
                   style={[styles.tab, ativa && styles.tabActive]}
@@ -159,22 +174,88 @@ export function MeusPalpitesScreen() {
 
                 {palpite.match?.score.home !== null && palpite.match?.score.away !== null ? (
                   <Text style={styles.score}>
-                    {palpite.match?.score.home} x {palpite.match?.score.away}
+                    {t('prediction.finalScore', {
+                      home: palpite.match?.score.home,
+                      away: palpite.match?.score.away,
+                    })}
                   </Text>
                 ) : null}
 
-                <Text style={styles.detail}>
-                  {escolhaLabel(palpite)} · {palpite.stake} pts
-                </Text>
+                <View style={styles.pick}>
+                  <Text style={styles.pickLabel}>{t('prediction.yourPick')}</Text>
+                  <Text style={styles.detail}>
+                    {escolhaLabel(palpite)} · {t('prediction.stakeLine', { value: palpite.stake })}
+                  </Text>
+                  {palpite.predictedScore ? (
+                    <Text style={styles.detail}>
+                      {t('prediction.predictedScore', palpite.predictedScore)}
+                    </Text>
+                  ) : null}
+                </View>
 
                 {palpite.justification ? (
                   <Text style={styles.justification}>“{palpite.justification}”</Text>
                 ) : null}
 
-                {palpite.status === 'pending' ? (
-                  <Pressable onPress={() => cancelar(palpite)} accessibilityRole="button">
-                    <Text style={styles.cancel}>{t('prediction.cancel')}</Text>
-                  </Pressable>
+                <View style={styles.actions}>
+                  {palpite.hasReplay ? (
+                    <Pressable
+                      onPress={() =>
+                        navigation.navigate('ReplayPalpite', { palpiteId: palpite.id })
+                      }
+                      accessibilityRole="button"
+                      hitSlop={8}
+                      style={styles.action}
+                    >
+                      <Icon name="replay" size={16} color={colors.acc} />
+                      <Text style={styles.replay}>{t('prediction.replay')}</Text>
+                    </Pressable>
+                  ) : null}
+                  {palpite.status === 'pending' && armado !== palpite.id ? (
+                    <Pressable
+                      onPress={() => {
+                        setErroCancelamento(null);
+                        setArmado(palpite.id);
+                      }}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                    >
+                      <Text style={styles.cancel}>{t('prediction.cancelArm')}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                {armado === palpite.id ? (
+                  <View style={styles.confirm}>
+                    <Text style={styles.confirmTitle}>{t('prediction.cancelConfirm')}</Text>
+                    <Text style={styles.detail}>
+                      {t('prediction.cancelDetails', {
+                        choice: escolhaLabel(palpite),
+                        stake: palpite.stake,
+                      })}
+                    </Text>
+                    <View style={styles.confirmButtons}>
+                      <Button
+                        label={t('prediction.cancelKeep')}
+                        variant="secondary"
+                        height={40}
+                        style={styles.confirmButton}
+                        onPress={() => setArmado(null)}
+                      />
+                      <Button
+                        label={t('prediction.cancel')}
+                        variant="danger"
+                        height={40}
+                        style={styles.confirmButton}
+                        disabled={cancelando}
+                        onPress={cancelando ? undefined : () => confirmarCancelamento(palpite)}
+                      />
+                    </View>
+                  </View>
+                ) : null}
+
+                {erroCancelamento?.id === palpite.id ? (
+                  <Text style={styles.erro}>{erroCancelamento.message}</Text>
                 ) : null}
               </Card>
             );
@@ -197,7 +278,23 @@ const styles = StyleSheet.create({
   when: { fontSize: 12, color: colors.ink3 },
   match: { fontSize: 14, fontWeight: '600', color: colors.ink, marginTop: 10 },
   score: { fontSize: 18, fontWeight: '700', color: colors.ink, marginTop: 4 },
-  detail: { fontSize: 13, color: colors.ink2, marginTop: 4 },
+  pick: { marginTop: 8, gap: 2 },
+  pickLabel: { fontSize: 11, color: colors.ink3, textTransform: 'uppercase' },
+  detail: { fontSize: 13, color: colors.ink2 },
   justification: { fontSize: 12, color: colors.ink3, marginTop: 6, fontStyle: 'italic' },
-  cancel: { fontSize: 13, color: colors.dan, fontWeight: '600', marginTop: 10 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  replay: { fontSize: 13, color: colors.acc, fontWeight: '600' },
+  cancel: { fontSize: 13, color: colors.dan, fontWeight: '600' },
+  confirm: {
+    marginTop: 10,
+    padding: spacing.md,
+    borderRadius: 10,
+    backgroundColor: colors.danBg,
+    gap: 6,
+  },
+  confirmTitle: { fontSize: 13, fontWeight: '700', color: colors.dan },
+  confirmButtons: { flexDirection: 'row', gap: spacing.sm, marginTop: 4 },
+  confirmButton: { flex: 1 },
+  erro: { fontSize: 12, color: colors.dan, marginTop: 6 },
 });

@@ -1,7 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Stepper } from './palpites/Stepper';
 import { ApiError } from '../../core/api/ApiError';
 import type { PredictionChoice } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
@@ -24,16 +25,34 @@ import {
   predictionRepository,
 } from '../../infrastructure/repositories/apiRepositories';
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
+import {
+  ajustarPlacar,
+  avaliarOrcamento,
+  MAX_APOSTA,
+  MAX_GOLS,
+  MIN_APOSTA,
+  placarCoerente,
+  retornoPotencial,
+  type Placar,
+} from '../../modules/palpites/domain/regrasPalpite';
 import type { RootStackParamList } from '../navigation/types';
+import { AnalysisPanel } from './palpites/AnalysisPanel';
+import { BudgetBar } from './palpites/BudgetBar';
+import { mensagemDeErro } from './palpites/erroPalpite';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RegistrarPalpite'>;
 
-/** Multiplicadores de pontuação do RF09. */
-const MULTIPLICADOR_VENCEDOR = 2;
-const MULTIPLICADOR_PLACAR = 5;
+/** A análise só é refeita quando a aposta para de mexer por este tempo. */
+const DEBOUNCE_MS = 400;
 
-const MIN_STAKE = 1;
-const MAX_STAKE = 10;
+const MAX_JUSTIFICATIVA = 500;
+
+/** Placar inicial de cada escolha, quando o usuário liga o placar exato. */
+const PLACAR_INICIAL: Record<PredictionChoice, Placar> = {
+  home: { home: 1, away: 0 },
+  draw: { home: 1, away: 1 },
+  away: { home: 0, away: 1 },
+};
 
 export function RegistrarPalpiteScreen({ navigation, route }: Props) {
   const { t } = useI18n();
@@ -41,9 +60,17 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
 
   const [escolha, setEscolha] = useState<PredictionChoice>('home');
   const [pontos, setPontos] = useState(5);
+  const [placar, setPlacar] = useState<Placar | null>(null);
+  const [avisoPlacar, setAvisoPlacar] = useState<string | null>(null);
   const [justificativa, setJustificativa] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [pontosAnalise, setPontosAnalise] = useState(pontos);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setPontosAnalise(pontos), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [pontos]);
 
   // A tela precisa saber QUAL partida está sendo palpitada: os nomes dos
   // times vêm da API, não de uma lista fixa no código.
@@ -60,13 +87,51 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
     [matchId],
   );
 
-  const opcoes: { valor: PredictionChoice; rotulo: string }[] = partida
-    ? [
-        { valor: 'home', rotulo: partida.homeTeam?.name ?? '—' },
-        { valor: 'draw', rotulo: t('prediction.draw') },
-        { valor: 'away', rotulo: partida.awayTeam?.name ?? '—' },
-      ]
-    : [];
+  const orcamento = useAsync(() => predictionRepository.budget(), []);
+  // A análise falhar não impede palpitar: a seção apenas some com um aviso.
+  const analise = useAsync(
+    () =>
+      matchId
+        ? matchRepository.analysis(matchId, pontosAnalise)
+        : Promise.reject(new Error('sem partida')),
+    [matchId, pontosAnalise],
+  );
+
+  const nomes: Record<PredictionChoice, string> = {
+    home: partida?.homeTeam?.name ?? '—',
+    draw: t('prediction.draw'),
+    away: partida?.awayTeam?.name ?? '—',
+  };
+
+  const escolher = (valor: PredictionChoice) => {
+    setEscolha(valor);
+    setErro(null);
+    // Trocar o vencedor não apaga o placar: ele é ajustado e o usuário é avisado.
+    if (placar && !placarCoerente(valor, placar)) {
+      setPlacar(ajustarPlacar(valor, placar));
+      setAvisoPlacar(t('prediction.scoreAdjusted', { team: nomes[valor] }));
+    } else {
+      setAvisoPlacar(null);
+    }
+  };
+
+  /** Mexer num lado do placar pode mudar o vencedor; a escolha acompanha. */
+  const mudarPlacar = (lado: 'home' | 'away', gols: number) => {
+    if (!placar) return;
+    const proximo = { ...placar, [lado]: gols };
+    setPlacar(proximo);
+    setAvisoPlacar(null);
+    const vencedor: PredictionChoice =
+      proximo.home > proximo.away ? 'home' : proximo.home < proximo.away ? 'away' : 'draw';
+    if (vencedor !== escolha) setEscolha(vencedor);
+  };
+
+  const usarPlacar = (sugerido: Placar) => {
+    setPlacar(sugerido);
+    setAvisoPlacar(null);
+  };
+
+  const situacao = orcamento.data ? avaliarOrcamento(orcamento.data, pontos) : null;
 
   const confirmar = async () => {
     setEnviando(true);
@@ -76,19 +141,14 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
         matchId,
         choice: escolha,
         stake: pontos,
+        predictedScore: placar ?? undefined,
         justification: justificativa.trim() || undefined,
       });
       navigation.navigate('Tabs', { screen: 'MeusPalpites' });
     } catch (caught) {
-      if (caught instanceof ApiError) {
-        // Códigos conhecidos ganham um texto que o usuário entende.
-        if (caught.code === 'ALREADY_PREDICTED') setErro(t('prediction.alreadyPredicted'));
-        else if (caught.code === 'MATCH_STARTED') setErro(t('prediction.matchStarted'));
-        else if (caught.code === 'MATCH_CLOSED') setErro(t('prediction.matchClosed'));
-        else setErro(caught.message);
-      } else {
-        setErro(t('common.error'));
-      }
+      setErro(mensagemDeErro(caught, t));
+      // O orçamento pode ter mudado em outra tela; a mensagem precisa do número atual.
+      if (caught instanceof ApiError && caught.code === 'DAILY_BUDGET_EXCEEDED') orcamento.reload();
     } finally {
       setEnviando(false);
     }
@@ -103,7 +163,9 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
       : janela === 'em-andamento'
         ? t('prediction.matchStarted')
         : null;
-  const bloqueado = enviando || !partida || fechada;
+  const estouraOrcamento = situacao !== null && !situacao.cabe;
+  const placarInvalido = placar !== null && !placarCoerente(escolha, placar);
+  const bloqueado = enviando || !partida || fechada || estouraOrcamento || placarInvalido;
 
   const titulo = partida
     ? `${partida.homeTeam?.name} x ${partida.awayTeam?.name}`
@@ -126,13 +188,15 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
       <AsyncBoundary loading={loading} error={error} hasData={partida !== null} onRetry={reload}>
         {partida ? (
           <>
+            {orcamento.data ? <BudgetBar budget={orcamento.data} stake={pontos} /> : null}
+
             <FieldLabel>{t('prediction.whoWins')}</FieldLabel>
-            {opcoes.map((opcao) => {
-              const selecionada = opcao.valor === escolha;
+            {(['home', 'draw', 'away'] as const).map((valor) => {
+              const selecionada = valor === escolha;
               return (
                 <Pressable
-                  key={opcao.valor}
-                  onPress={() => setEscolha(opcao.valor)}
+                  key={valor}
+                  onPress={() => escolher(valor)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: selecionada }}
                   style={[styles.option, selecionada ? styles.optionSelected : styles.optionIdle]}
@@ -141,9 +205,9 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
                     style={[styles.optionLabel, selecionada && styles.optionLabelSelected]}
                     numberOfLines={1}
                   >
-                    {opcao.rotulo}
+                    {nomes[valor]}
                   </Text>
-                  {selecionada ? <Icon name="check-circle" size={22} color={colors.sur} /> : null}
+                  {selecionada ? <Icon name="check-circle" size={22} color={colors.acc} /> : null}
                 </Pressable>
               );
             })}
@@ -152,31 +216,117 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
               <FieldLabel>{t('prediction.stake')}</FieldLabel>
               <Text style={styles.pointsValue}>{pontos}</Text>
             </View>
-            <Slider value={pontos} min={MIN_STAKE} max={MAX_STAKE} onChange={setPontos} />
+            <Slider value={pontos} min={MIN_APOSTA} max={MAX_APOSTA} onChange={setPontos} />
 
-            <Surface>
-              <View style={styles.payoutRow}>
-                <Text style={styles.payoutLabel}>{t('prediction.payoutWinner')}</Text>
-                <Text style={styles.payoutValue}>{pontos * MULTIPLICADOR_VENCEDOR} pts</Text>
+            <Surface style={styles.scoreBox}>
+              <View style={styles.scoreHeader}>
+                <View style={styles.scoreTitle}>
+                  <Text style={styles.scoreLabel}>{t('prediction.exactScore')}</Text>
+                  <Text style={styles.caption}>{t('prediction.exactScoreHint')}</Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    setPlacar(placar ? null : PLACAR_INICIAL[escolha]);
+                    setAvisoPlacar(null);
+                  }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: placar !== null }}
+                  hitSlop={8}
+                >
+                  <Text style={styles.link}>
+                    {placar ? t('prediction.removeScore') : t('prediction.addScore')}
+                  </Text>
+                </Pressable>
               </View>
-              <View style={[styles.payoutRow, styles.payoutRowSpaced]}>
-                <Text style={styles.payoutLabel}>{t('prediction.payoutExact')}</Text>
-                <Text style={styles.payoutValue}>{pontos * MULTIPLICADOR_PLACAR} pts</Text>
+
+              {placar ? (
+                <View style={styles.scoreRow}>
+                  <View style={styles.scoreSide}>
+                    <Text style={styles.scoreTeam} numberOfLines={1}>
+                      {nomes.home}
+                    </Text>
+                    <Stepper
+                      value={placar.home}
+                      min={0}
+                      max={MAX_GOLS}
+                      label={nomes.home}
+                      onChange={(gols) => mudarPlacar('home', gols)}
+                    />
+                  </View>
+                  <Text style={styles.scoreX}>x</Text>
+                  <View style={styles.scoreSide}>
+                    <Text style={styles.scoreTeam} numberOfLines={1}>
+                      {nomes.away}
+                    </Text>
+                    <Stepper
+                      value={placar.away}
+                      min={0}
+                      max={MAX_GOLS}
+                      label={nomes.away}
+                      onChange={(gols) => mudarPlacar('away', gols)}
+                    />
+                  </View>
+                </View>
+              ) : null}
+              {avisoPlacar ? <Text style={styles.notice}>{avisoPlacar}</Text> : null}
+              {placarInvalido ? (
+                <Text style={styles.erro}>{t('prediction.scoreMustMatch')}</Text>
+              ) : null}
+
+              <View style={styles.payoutRow}>
+                <Text style={styles.payoutLabel}>{t('prediction.payoutIfHit')}</Text>
+                <Text style={styles.payoutValue}>
+                  {t('prediction.points', { value: retornoPotencial(pontos, placar !== null) })}
+                </Text>
+              </View>
+              <View style={styles.payoutRow}>
+                <Text style={styles.caption}>
+                  {t('prediction.payoutWinner')} {retornoPotencial(pontos, false)} ·{' '}
+                  {t('prediction.payoutExact')} {retornoPotencial(pontos, true)}
+                </Text>
               </View>
             </Surface>
 
             <Field
               label={t('prediction.justification')}
               value={justificativa}
-              onChangeText={setJustificativa}
+              onChangeText={(texto) => setJustificativa(texto.slice(0, MAX_JUSTIFICATIVA))}
               placeholder={t('prediction.justificationHint')}
               multiline
               autoCapitalize="sentences"
             />
+            <Text style={styles.counter}>
+              {justificativa.length}/{MAX_JUSTIFICATIVA}
+            </Text>
 
             {(erro ?? avisoFechada) ? (
               <Text style={styles.erro}>{erro ?? avisoFechada}</Text>
             ) : null}
+
+            {analise.data ? (
+              <AnalysisPanel
+                analysis={analise.data}
+                choice={escolha}
+                labels={nomes}
+                onPickScore={usarPlacar}
+              />
+            ) : analise.loading ? (
+              <View style={styles.analysisLoading}>
+                <ActivityIndicator color={colors.acc} />
+                <Text style={styles.caption}>{t('analysis.loading')}</Text>
+              </View>
+            ) : (
+              <Text style={styles.caption}>{t('analysis.unavailable')}</Text>
+            )}
+
+            <Pressable
+              onPress={() => navigation.navigate('PalpiteMultiplo')}
+              accessibilityRole="link"
+              style={styles.multiLink}
+            >
+              <Icon name="layers" size={18} color={colors.acc} />
+              <Text style={styles.link}>{t('prediction.multiLink')}</Text>
+            </Pressable>
           </>
         ) : null}
       </AsyncBoundary>
@@ -206,9 +356,32 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   pointsValue: { fontSize: 16, fontWeight: '600', color: colors.ink },
+  scoreBox: { gap: spacing.sm },
+  scoreHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  scoreTitle: { flex: 1, gap: 2 },
+  scoreLabel: { fontSize: 13, fontWeight: '600', color: colors.ink },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  scoreSide: { flex: 1, alignItems: 'center', gap: 6 },
+  scoreTeam: { fontSize: 12, color: colors.ink2, maxWidth: '100%' },
+  scoreX: { fontSize: 16, color: colors.ink3, paddingBottom: 8 },
   payoutRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  payoutRowSpaced: { marginTop: 6 },
   payoutLabel: { fontSize: 13, color: colors.ink2 },
-  payoutValue: { fontSize: 13, fontWeight: '600', color: colors.ink },
+  payoutValue: { fontSize: 15, fontWeight: '700', color: colors.ok },
+  caption: { fontSize: 11, color: colors.ink3 },
+  notice: { fontSize: 12, color: colors.warn },
+  link: { fontSize: 13, fontWeight: '600', color: colors.acc },
+  counter: { fontSize: 11, color: colors.ink3, textAlign: 'right', marginTop: -6 },
   erro: { fontSize: 13, color: colors.dan },
+  analysisLoading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  multiLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
 });
