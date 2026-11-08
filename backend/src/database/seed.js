@@ -5,7 +5,16 @@ const bcrypt = require('bcryptjs');
 const logger = require('../config/logger');
 const { Op } = require('sequelize');
 
-const { sequelize, User, Match, Prediction, RankingSnapshot } = require('../models');
+const {
+  sequelize,
+  User,
+  Match,
+  Prediction,
+  RankingSnapshot,
+  Follow,
+  PredictionLike,
+  PredictionReaction,
+} = require('../models');
 const ingestionService = require('../services/ingestionService');
 
 /**
@@ -79,7 +88,10 @@ async function seedPredictions(users) {
       // Nem todo usuário palpita em tudo: espalha para variar os volumes.
       if ((userIndex + matchIndex) % 3 !== 0) continue;
 
-      const choice = CHOICES[(userIndex + matchIndex) % CHOICES.length];
+      // O filtro acima só deixa passar (userIndex + matchIndex) múltiplo de 3;
+      // indexar a escolha pela mesma soma daria sempre 'home'. Somar
+      // matchIndex mais uma vez espalha as três opções.
+      const choice = CHOICES[(userIndex + 2 * matchIndex) % CHOICES.length];
       const stake = ((userIndex + matchIndex) % 10) + 1;
       const actual = match.outcome();
 
@@ -189,6 +201,50 @@ async function seedRankingHistory(users) {
   return { days, users: users.length };
 }
 
+/**
+ * Rede social de demonstração (RF13, RF46, RF65): cada usuário segue os três
+ * seguintes da lista, e curte e reage a alguns palpites certeiros de quem
+ * segue. Sem isso, o feed e o destaque da rodada abrem vazios na demo.
+ */
+async function seedSocial(users) {
+  const emojis = PredictionReaction.REACTIONS;
+  let follows = 0;
+  let likes = 0;
+
+  for (const [index, user] of users.entries()) {
+    const followees = [1, 2, 3].map((step) => users[(index + step) % users.length]);
+    for (const followee of followees) {
+      const [, created] = await Follow.findOrCreate({
+        where: { followerId: user.id, followeeId: followee.id },
+      });
+      if (created) follows += 1;
+
+      const hits = await Prediction.findAll({
+        where: { userId: followee.id, status: 'won' },
+        order: [['settledAt', 'DESC']],
+        limit: 3,
+      });
+      for (const [hitIndex, hit] of hits.entries()) {
+        if ((index + hitIndex) % 2 === 0) {
+          const [, liked] = await PredictionLike.findOrCreate({
+            where: { userId: user.id, predictionId: hit.id },
+          });
+          if (liked) likes += 1;
+        }
+        await PredictionReaction.findOrCreate({
+          where: {
+            userId: user.id,
+            predictionId: hit.id,
+            emoji: emojis[(index + hitIndex) % emojis.length],
+          },
+        });
+      }
+    }
+  }
+
+  return { follows, likes };
+}
+
 async function run() {
   logger.info('seed: sincronizando catálogo pelo motor de ingestão');
   const from = new Date();
@@ -203,6 +259,9 @@ async function run() {
   logger.info('seed: criando palpites');
   const predictions = await seedPredictions(users);
 
+  logger.info('seed: criando a rede social de demonstração');
+  const social = await seedSocial(users);
+
   logger.info('seed: recalculando pontuação a partir dos palpites');
   await recalculatePoints(users);
 
@@ -210,7 +269,7 @@ async function run() {
   logger.info('seed: gravando histórico de ranking');
   const history = await seedRankingHistory(users);
 
-  return { ingestion, users: users.length, predictions, history };
+  return { ingestion, users: users.length, predictions, social, history };
 }
 
 if (require.main === module) {
@@ -229,4 +288,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { run, DEMO_PASSWORD, DEMO_USERS };
+module.exports = { run, seedSocial, DEMO_PASSWORD, DEMO_USERS };
