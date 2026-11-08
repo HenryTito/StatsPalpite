@@ -31,7 +31,17 @@ export type IconName =
   | 'substitution'
   | 'play'
   | 'alert'
-  | 'list';
+  | 'list'
+  | 'users'
+  | 'heart'
+  | 'chart'
+  | 'arrow-up'
+  | 'arrow-down'
+  | 'minus'
+  | 'replay'
+  | 'layers'
+  | 'shirt'
+  | 'plus';
 
 type Props = {
   name: IconName;
@@ -303,6 +313,84 @@ export function Icon({
       return (
         <Svg {...common} fill="none">
           <Path d="M4 6h16M4 12h16M4 18h10" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'users':
+      return (
+        <Svg {...common} fill="none">
+          <Circle cx="9" cy="8" r="3.5" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path d="M2.5 20a6.5 6.5 0 0113 0" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path
+            d="M16 4.6a3.5 3.5 0 010 6.8M18 14.2a6.5 6.5 0 013.5 5.8"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+          />
+        </Svg>
+      );
+    case 'heart':
+      return (
+        <Svg {...common} fill={fill}>
+          <Path
+            d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.3a4.3 4.3 0 017.5 2.5C19.5 15.4 12 20 12 20z"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+          />
+        </Svg>
+      );
+    case 'chart':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M4 20V4M4 20h16" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path d="M8 16v-4M12 16V8M16 16v-6" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'arrow-up':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M12 19V5M6 11l6-6 6 6" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'arrow-down':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M12 5v14M6 13l6 6 6-6" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'minus':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M5 12h14" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'plus':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M12 5v14M5 12h14" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'replay':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M4 12a8 8 0 108-8H8" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path d="M10 1L7 4l3 3" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path d="M10 9l5 3-5 3z" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'layers':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M12 3l9 5-9 5-9-5z" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path d="M3 13l9 5 9-5" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'shirt':
+      return (
+        <Svg {...common} fill="none">
+          <Path
+            d="M9 3l-5 3 2 4 2-1v12h8V9l2 1 2-4-5-3a3 3 0 01-6 0z"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+          />
         </Svg>
       );
   }

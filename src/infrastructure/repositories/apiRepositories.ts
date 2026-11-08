@@ -1,12 +1,29 @@
 import { api } from '../../core/api/client';
 import { tokenStorage } from '../../core/api/tokenStorage';
 import type {
+  Accuracy,
+  Budget,
+  CommunityStats,
+  GoalIntervals,
+  LeagueComparison,
+  MatchAnalysis,
+  MatchLineups,
+  MatchTimeline,
+  Performance,
+  PredictionInput,
+  PredictionReplay,
+  PublicPrediction,
+  RankingChange,
+  SegmentForecast,
+  SocialCounters,
+  TipOfTheDay,
+  UserProfile,
+  UserSearchResult,
   DailyDigest,
   GlobalSearchResponse,
   MatchDetail,
   MatchSummary,
   Prediction,
-  PredictionChoice,
   PlayerResult,
   RankingEntry,
   RankingHistory,
@@ -74,6 +91,29 @@ export const matchRepository = {
 
   venues: () => api.get<{ venues: VenueResult[] }>('/venues'),
 
+  /** RF18, RF28, RF83 */
+  analysis: (id: string, stake?: number) =>
+    api.get<MatchAnalysis>(`/matches/${id}/analysis`, { query: { stake } }),
+
+  /** RF22, RF81 */
+  timeline: (id: string) => api.get<MatchTimeline>(`/matches/${id}/timeline`),
+
+  lineups: (id: string, formation?: string) =>
+    api.get<MatchLineups>(`/matches/${id}/lineups`, { query: { formation } }),
+
+  /** RF60 */
+  goalIntervals: (id: string) =>
+    api.get<{ matchId: string; home: GoalIntervals; away: GoalIntervals }>(
+      `/matches/${id}/goal-intervals`,
+    ),
+
+  /** RF72 */
+  followingPredictions: (id: string) =>
+    api.get<{ following: number; items: PublicPrediction[] }>(
+      `/matches/${id}/following-predictions`,
+      { authenticated: true },
+    ),
+
   leagues: () =>
     api.get<{ leagues: { id: string; name: string; country: string; season: number }[] }>(
       '/leagues',
@@ -81,12 +121,16 @@ export const matchRepository = {
 };
 
 export const predictionRepository = {
-  create: (input: {
-    matchId: string;
-    choice: PredictionChoice;
-    stake: number;
-    justification?: string;
-  }) => api.post<Prediction>('/predictions', input, { authenticated: true }),
+  create: (input: PredictionInput) =>
+    api.post<Prediction>('/predictions', input, { authenticated: true }),
+
+  /** RF35: até 10 partidas, tudo ou nada. */
+  createBatch: (items: PredictionInput[]) =>
+    api.post<{ total: number; predictions: Prediction[] }>(
+      '/predictions/batch',
+      { items },
+      { authenticated: true },
+    ),
 
   mine: (status?: 'pending' | 'settled') =>
     api.get<{ total: number; predictions: Prediction[] }>('/predictions/me', {
@@ -96,6 +140,66 @@ export const predictionRepository = {
 
   cancel: (id: string) =>
     api.post<Prediction>(`/predictions/${id}/cancel`, undefined, { authenticated: true }),
+
+  /** RF47 */
+  budget: () => api.get<Budget>('/predictions/budget', { authenticated: true }),
+
+  /** RF55 */
+  replay: (id: string) =>
+    api.get<PredictionReplay>(`/predictions/${id}/replay`, { authenticated: true }),
+
+  /** RF46 */
+  highlight: () =>
+    api.get<{ highlight: PublicPrediction | null }>('/predictions/highlight', {
+      authenticated: true,
+    }),
+
+  like: (id: string) =>
+    api.post<SocialCounters>(`/predictions/${id}/like`, undefined, { authenticated: true }),
+
+  unlike: (id: string) =>
+    api.delete<SocialCounters>(`/predictions/${id}/like`, { authenticated: true }),
+
+  /** RF65: mandar o mesmo emoji de novo desfaz. */
+  react: (id: string, emoji: string) =>
+    api.post<SocialCounters>(`/predictions/${id}/reactions`, { emoji }, { authenticated: true }),
+};
+
+/** RF13 */
+export const socialRepository = {
+  feed: (before?: string) =>
+    api.get<{ following: number; items: PublicPrediction[] }>('/feed', {
+      query: { before },
+      authenticated: true,
+    }),
+
+  search: (q: string) =>
+    api.get<{ users: UserSearchResult[] }>('/users/search', { query: { q }, authenticated: true }),
+
+  profile: (id: string) => api.get<UserProfile>(`/users/${id}`, { authenticated: true }),
+
+  follow: (id: string) =>
+    api.post<{ following: boolean }>(`/users/${id}/follow`, undefined, { authenticated: true }),
+
+  unfollow: (id: string) =>
+    api.delete<{ following: boolean }>(`/users/${id}/follow`, { authenticated: true }),
+};
+
+/** RF12, RF39, RF42, RF63, RF66, RF74 */
+export const statsRepository = {
+  performance: (days = 7) =>
+    api.get<Performance>('/stats/me/performance', { query: { days }, authenticated: true }),
+
+  accuracy: () => api.get<Accuracy>('/stats/me/accuracy', { authenticated: true }),
+
+  forecast: () => api.get<SegmentForecast>('/stats/me/forecast', { authenticated: true }),
+
+  community: () => api.get<CommunityStats>('/stats/community'),
+
+  compareLeagues: (a: string, b: string) =>
+    api.get<LeagueComparison>('/stats/leagues/compare', { query: { a, b } }),
+
+  tip: () => api.get<TipOfTheDay>('/tips/today'),
 };
 
 export const searchRepository = {
@@ -116,6 +220,10 @@ export const rankingRepository = {
 
   myHistory: (days = 30) =>
     api.get<RankingHistory>('/ranking/me/history', { query: { days }, authenticated: true }),
+
+  /** RF84 */
+  myChanges: () =>
+    api.get<{ changes: RankingChange[] }>('/ranking/me/changes', { authenticated: true }),
 };
 
 export const digestRepository = {

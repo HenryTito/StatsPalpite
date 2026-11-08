@@ -10,6 +10,7 @@ const icons: Record<string, IconName> = {
   Home: 'home',
   MeusPalpites: 'ticket',
   Ranking: 'trophy',
+  Comunidade: 'users',
   Perfil: 'user',
 };
 
@@ -18,11 +19,12 @@ const labelKeys: Record<string, string> = {
   Home: 'tabs.home',
   MeusPalpites: 'tabs.predictions',
   Ranking: 'tabs.ranking',
+  Comunidade: 'tabs.community',
   Perfil: 'tabs.profile',
 };
 
 /**
- * Barra inferior: 64pt, 4 itens com ícone e rótulo. A aba ativa fica em
+ * Barra inferior: 64pt, 5 itens com ícone e rótulo. A aba ativa fica em
  * laranja, com um traço da marca no topo, como na barra do Cartola.
  */
 export function TabBar({ state, navigation }: BottomTabBarProps) {

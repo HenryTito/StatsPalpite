@@ -1,5 +1,11 @@
+import { palpiteStrings } from './features/palpite';
+import { partidaStrings } from './features/partida';
+import { rankingStrings } from './features/ranking';
+import { socialStrings } from './features/social';
+import { statsStrings } from './features/stats';
+
 /** Strings do app em português e inglês (RF75). */
-export const translations = {
+const base = {
   'pt-BR': {
     common: {
       loading: 'Carregando…',
@@ -14,7 +20,13 @@ export const translations = {
       search: 'Buscar',
       seeAll: 'Ver tudo',
     },
-    tabs: { home: 'Início', predictions: 'Meus palpites', ranking: 'Ranking', profile: 'Perfil' },
+    tabs: {
+      home: 'Início',
+      predictions: 'Palpites',
+      ranking: 'Ranking',
+      community: 'Galera',
+      profile: 'Perfil',
+    },
     login: {
       tagline: 'Analise antes de palpitar.',
       email: 'E-mail',
@@ -188,7 +200,13 @@ export const translations = {
       search: 'Search',
       seeAll: 'See all',
     },
-    tabs: { home: 'Home', predictions: 'My picks', ranking: 'Ranking', profile: 'Profile' },
+    tabs: {
+      home: 'Home',
+      predictions: 'Picks',
+      ranking: 'Ranking',
+      community: 'Community',
+      profile: 'Profile',
+    },
     login: {
       tagline: 'Analyse before you pick.',
       email: 'Email',
@@ -349,6 +367,26 @@ export const translations = {
     },
   },
 } as const;
+
+type Tree = { [key: string]: string | Tree };
+
+/** Junta dois blocos de strings; a chave que existir nos dois é mesclada, não trocada. */
+function merge(target: Tree, source: Tree): Tree {
+  const result: Tree = { ...target };
+  Object.entries(source).forEach(([key, value]) => {
+    const current = result[key];
+    result[key] =
+      typeof value === 'object' && typeof current === 'object' ? merge(current, value) : value;
+  });
+  return result;
+}
+
+const FEATURES = [palpiteStrings, partidaStrings, socialStrings, statsStrings, rankingStrings];
+
+export const translations = {
+  'pt-BR': FEATURES.reduce((tree, feature) => merge(tree, feature['pt-BR']), base['pt-BR'] as Tree),
+  en: FEATURES.reduce((tree, feature) => merge(tree, feature.en), base.en as Tree),
+};
 
 export type Locale = keyof typeof translations;
 export const SUPPORTED_LOCALES: Locale[] = ['pt-BR', 'en'];

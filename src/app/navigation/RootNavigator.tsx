@@ -62,6 +62,31 @@ const BoletimRodadaScreen = lazyScreen(() =>
   import('../screens/BoletimRodadaScreen').then((m) => ({ default: m.BoletimRodadaScreen })),
 );
 
+// Sprint 2
+const FeedScreen = lazyScreen(() =>
+  import('../screens/FeedScreen').then((m) => ({ default: m.FeedScreen })),
+);
+const PalpiteMultiploScreen = lazyScreen(() =>
+  import('../screens/PalpiteMultiploScreen').then((m) => ({ default: m.PalpiteMultiploScreen })),
+);
+const ReplayPalpiteScreen = lazyScreen(() =>
+  import('../screens/ReplayPalpiteScreen').then((m) => ({ default: m.ReplayPalpiteScreen })),
+);
+const EstatisticasScreen = lazyScreen(() =>
+  import('../screens/EstatisticasScreen').then((m) => ({ default: m.EstatisticasScreen })),
+);
+const HistoricoRankingScreen = lazyScreen(() =>
+  import('../screens/HistoricoRankingScreen').then((m) => ({
+    default: m.HistoricoRankingScreen,
+  })),
+);
+const BuscarUsuariosScreen = lazyScreen(() =>
+  import('../screens/BuscarUsuariosScreen').then((m) => ({ default: m.BuscarUsuariosScreen })),
+);
+const PerfilUsuarioScreen = lazyScreen(() =>
+  import('../screens/PerfilUsuarioScreen').then((m) => ({ default: m.PerfilUsuarioScreen })),
+);
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -83,6 +108,7 @@ function TabsNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="MeusPalpites" component={MeusPalpitesScreen} />
       <Tab.Screen name="Ranking" component={RankingScreen} />
+      <Tab.Screen name="Comunidade" component={FeedScreen} />
       <Tab.Screen name="Perfil" component={PerfilScreen} />
     </Tab.Navigator>
   );
@@ -123,9 +149,15 @@ export function RootNavigator() {
             <Stack.Screen name="PainelAdmin" component={PainelAdminScreen} />
             <Stack.Screen name="Busca" component={BuscaScreen} />
             <Stack.Screen name="MapaEstadios" component={MapaEstadiosScreen} />
+            <Stack.Screen name="ReplayPalpite" component={ReplayPalpiteScreen} />
+            <Stack.Screen name="Estatisticas" component={EstatisticasScreen} />
+            <Stack.Screen name="HistoricoRanking" component={HistoricoRankingScreen} />
+            <Stack.Screen name="BuscarUsuarios" component={BuscarUsuariosScreen} />
+            <Stack.Screen name="PerfilUsuario" component={PerfilUsuarioScreen} />
             <Stack.Group screenOptions={{ presentation: 'modal' }}>
               <Stack.Screen name="Filtros" component={FiltrosScreen} />
               <Stack.Screen name="RegistrarPalpite" component={RegistrarPalpiteScreen} />
+              <Stack.Screen name="PalpiteMultiplo" component={PalpiteMultiploScreen} />
               <Stack.Screen name="ResumoDiario" component={ResumoDiarioScreen} />
               <Stack.Screen name="BoletimRodada" component={BoletimRodadaScreen} />
             </Stack.Group>

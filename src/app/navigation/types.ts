@@ -5,6 +5,7 @@ export type TabParamList = {
   Home: undefined;
   MeusPalpites: undefined;
   Ranking: undefined;
+  Comunidade: undefined;
   Perfil: undefined;
 };
 
@@ -24,6 +25,13 @@ export type RootStackParamList = {
   MapaEstadios: undefined;
   ResumoDiario: undefined;
   BoletimRodada: undefined;
+  /* Sprint 2 */
+  PalpiteMultiplo: undefined;
+  ReplayPalpite: { palpiteId: string };
+  Estatisticas: undefined;
+  HistoricoRanking: undefined;
+  BuscarUsuarios: undefined;
+  PerfilUsuario: { usuarioId: string };
 };
 
 declare global {
