@@ -88,10 +88,11 @@ async function seedPredictions(users) {
       // Nem todo usuário palpita em tudo: espalha para variar os volumes.
       if ((userIndex + matchIndex) % 3 !== 0) continue;
 
-      // O filtro acima só deixa passar (userIndex + matchIndex) múltiplo de 3;
-      // indexar a escolha pela mesma soma daria sempre 'home'. Somar
-      // matchIndex mais uma vez espalha as três opções.
-      const choice = CHOICES[(userIndex + 2 * matchIndex) % CHOICES.length];
+      // O filtro acima só deixa passar (userIndex + matchIndex) múltiplo de 3.
+      // Qualquer combinação linear dos dois índices fica então constante por
+      // usuário (cada um palpitaria sempre a mesma opção). A divisão inteira
+      // quebra essa regularidade e espalha as três opções para todos.
+      const choice = CHOICES[(userIndex + Math.floor(matchIndex / 3)) % CHOICES.length];
       const stake = ((userIndex + matchIndex) % 10) + 1;
       const actual = match.outcome();
 

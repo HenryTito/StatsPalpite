@@ -383,7 +383,9 @@ async function getReplay({ predictionId }) {
   }
 
   const match = prediction.match;
-  const current = await matchService.summarize(match);
+  // O retrato de agora usa a mesma montagem do retrato gravado, para as duas
+  // colunas da tela serem comparáveis campo a campo.
+  const current = await captureSnapshot(match);
 
   return {
     prediction: present(prediction),
@@ -392,6 +394,8 @@ async function getReplay({ predictionId }) {
     now: {
       probability: current.probability,
       formIndex: current.formIndex,
+      trend: current.trend,
+      injuries: current.injuries,
       status: match.status,
       score: { home: match.homeGoals, away: match.awayGoals },
       outcome: match.outcome(),

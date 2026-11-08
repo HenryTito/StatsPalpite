@@ -185,14 +185,22 @@ function Conteudo({
         />
 
         <SectionTitle style={styles.section}>{t('replay.trend')}</SectionTitle>
-        <Linha label={match?.homeTeam ?? '—'} then={<Setas trend={then.trend?.home} />} now="—" />
-        <Linha label={match?.awayTeam ?? '—'} then={<Setas trend={then.trend?.away} />} now="—" />
+        <Linha
+          label={match?.homeTeam ?? '—'}
+          then={<Setas trend={then.trend?.home} />}
+          now={<Setas trend={now.trend?.home} />}
+        />
+        <Linha
+          label={match?.awayTeam ?? '—'}
+          then={<Setas trend={then.trend?.away} />}
+          now={<Setas trend={now.trend?.away} />}
+        />
 
         <SectionTitle style={styles.section}>{t('replay.injuries')}</SectionTitle>
         <Linha
           label={`${match?.homeTeam ?? '—'} / ${match?.awayTeam ?? '—'}`}
           then={`${then.injuries.home} / ${then.injuries.away}`}
-          now="—"
+          now={now.injuries ? `${now.injuries.home} / ${now.injuries.away}` : '—'}
         />
 
         <SectionTitle style={styles.section}>{t('replay.result')}</SectionTitle>

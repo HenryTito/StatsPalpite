@@ -316,6 +316,8 @@ export type PredictionReplay = {
   now: {
     probability: Probability;
     formIndex: { home: number; away: number };
+    trend?: { home: Trend; away: Trend };
+    injuries?: { home: number; away: number };
     status: MatchSummary['status'];
     score: { home: number | null; away: number | null };
     outcome: PredictionChoice | null;
