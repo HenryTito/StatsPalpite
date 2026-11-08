@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApiError } from '../../core/api/ApiError';
 import type { MatchDetail } from '../../core/api/types';
@@ -12,6 +12,7 @@ import {
   AsyncBoundary,
   BottomBar,
   Button,
+  Chip,
   ComparisonPanel,
   Icon,
   Screen,
@@ -24,8 +25,24 @@ import { matchRepository } from '../../infrastructure/repositories/apiRepositori
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import { sharePredictionCard } from '../../modules/share/sharePrediction';
 import type { RootStackParamList } from '../navigation/types';
+import {
+  SecaoComunidade,
+  SecaoForma,
+  SecaoGolsIntervalo,
+  SecaoSurpresa,
+} from './partida/SecaoAnalise';
+import { SecaoEscalacao } from './partida/SecaoEscalacao';
+import { SecaoLances } from './partida/SecaoLances';
+import { SecaoSeguidos } from './partida/SecaoSeguidos';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DetalhePartida'>;
+
+/**
+ * Seções do detalhe. Com escalação, análise, lances e a galera, tudo numa
+ * rolagem só viraria uma tela sem fim; as abas deixam cada assunto a um toque.
+ */
+const SECOES = ['overview', 'lineup', 'analysis', 'events', 'friends'] as const;
+type Secao = (typeof SECOES)[number];
 
 /** Cores do selo de forma recente por resultado. */
 const formaTone = {
@@ -75,6 +92,7 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
   // sem a guarda, o app dispara GET /matches/ e mostra erro de validação.
   const matchId = route.params?.partidaId ?? '';
   const shareRef = useRef<View>(null);
+  const [secao, setSecao] = useState<Secao>('overview');
 
   const { data, loading, error, reload } = useAsync(
     () =>
@@ -133,7 +151,49 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
     >
       <AsyncBoundary loading={loading} error={error} hasData={data !== null} onRetry={reload}>
         {data ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.sections}
+          >
+            {SECOES.map((opcao) => (
+              <Chip
+                key={opcao}
+                label={t(`matchDetail.sections.${opcao}`)}
+                selected={secao === opcao}
+                onPress={() => setSecao(opcao)}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {data && secao === 'lineup' ? (
+          <SecaoEscalacao matchId={data.id} homeTeam={data.homeTeam} awayTeam={data.awayTeam} />
+        ) : null}
+
+        {data && secao === 'analysis' ? (
+          <View style={styles.sectionBody}>
+            <SecaoSurpresa detail={data} />
+            <SecaoForma detail={data} />
+            <SecaoComunidade detail={data} />
+            <SecaoGolsIntervalo detail={data} />
+          </View>
+        ) : null}
+
+        {data && secao === 'events' ? (
+          <SecaoLances
+            detail={data}
+            onLive={() => navigation.navigate('PartidaAoVivo', { partidaId: data.id })}
+          />
+        ) : null}
+
+        {data && secao === 'friends' ? (
+          <SecaoSeguidos detail={data} onFindPeople={() => navigation.navigate('BuscarUsuarios')} />
+        ) : null}
+
+        {data && secao === 'overview' ? (
           <View ref={shareRef} collapsable={false} style={styles.shareArea}>
+            <SecaoSurpresa detail={data} />
             <View style={styles.tiles}>
               <StatTile
                 label={t('matchDetail.weather')}
@@ -259,4 +319,6 @@ const styles = StyleSheet.create({
   refereeName: { fontSize: 14, fontWeight: '600', color: colors.ink },
   refereeStats: { fontSize: 12, color: colors.ink3, marginTop: 4 },
   compare: { marginTop: 4 },
+  sections: { gap: spacing.sm, paddingBottom: spacing.xs },
+  sectionBody: { gap: spacing.xl },
 });

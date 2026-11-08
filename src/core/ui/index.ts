@@ -24,3 +24,5 @@ export { SplitBar, ComparisonRow } from './SplitBar';
 export { StatTile } from './StatTile';
 export { Switch } from './Switch';
 export { TopBar } from './TopBar';
+export { Timeline } from './Timeline';
+export type { TimelineItem, TimelineTone } from './Timeline';

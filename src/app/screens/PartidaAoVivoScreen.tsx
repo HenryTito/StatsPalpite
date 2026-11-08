@@ -1,70 +1,183 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '../../core/theme';
-import { BottomBar, Icon, IconName, Screen, SectionTitle } from '../../core/ui';
-import { eventosAoVivo } from '../../infrastructure/fixtures/partidas';
-import type { EventoPartida } from '../../modules/partidas/domain/Partida';
+import { eventosParaTimeline } from './partida/eventos';
+import { ApiError } from '../../core/api/ApiError';
+import type { MatchTimeline } from '../../core/api/types';
+import { useAsync } from '../../core/hooks/useAsync';
+import { useI18n } from '../../core/i18n';
+import { colors, spacing } from '../../core/theme';
+import {
+  AsyncBoundary,
+  BottomBar,
+  Button,
+  Screen,
+  SectionTitle,
+  Timeline,
+  TopBar,
+} from '../../core/ui';
+import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { proximaConsulta, rotuloMinuto } from '../../modules/partidas/domain/linhaDoTempo';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PartidaAoVivo'>;
 
-/** Icone e cor de cada tipo de evento da timeline. */
-const aparenciaEvento: Record<
-  EventoPartida['tipo'],
-  { icone: IconName; cor: string; preenchido?: boolean }
-> = {
-  gol: { icone: 'ball', cor: colors.ok },
-  'cartao-amarelo': { icone: 'card', cor: colors.warn, preenchido: true },
-  substituicao: { icone: 'substitution', cor: colors.ink2 },
-  inicio: { icone: 'play', cor: colors.ink2 },
-};
+/**
+ * Linha do tempo ao vivo com polling adaptativo (RF22).
+ *
+ * O ritmo vem do servidor (`pollAfterSeconds`): aperta na reta final, afrouxa
+ * antes do jogo e para quando ele acaba. Em segundo plano o app não consulta;
+ * ao voltar, consulta na hora e retoma o ritmo.
+ */
+export function PartidaAoVivoScreen({ navigation, route }: Props) {
+  const { t } = useI18n();
+  const matchId = route.params?.partidaId ?? '';
 
-export function PartidaAoVivoScreen({ navigation }: Props) {
+  const detalhe = useAsync(
+    () =>
+      matchId
+        ? matchRepository.detail(matchId)
+        : Promise.reject(new ApiError('Partida não informada', 400, 'MISSING_MATCH_ID')),
+    [matchId],
+  );
+
+  const [timeline, setTimeline] = useState<MatchTimeline | null>(null);
+  const [erro, setErro] = useState<ApiError | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [proxima, setProxima] = useState<number | null>(null);
+
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ativo = useRef(AppState.currentState === 'active');
+  const montado = useRef(true);
+  /** Último intervalo sugerido, para retomar o ritmo ao voltar do segundo plano. */
+  const ultimoIntervalo = useRef<number | null>(null);
+
+  const limpar = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+
+  const consultar = useCallback(async () => {
+    if (!matchId) return;
+    limpar();
+    let intervalo: number | null = ultimoIntervalo.current;
+    try {
+      const resposta = await matchRepository.timeline(matchId);
+      if (!montado.current) return;
+      setTimeline(resposta);
+      setErro(null);
+      intervalo = resposta.pollAfterSeconds;
+    } catch (caught) {
+      if (!montado.current) return;
+      // Falha de rede não encerra o acompanhamento: tenta de novo no ritmo anterior.
+      setErro(caught instanceof ApiError ? caught : ApiError.offline());
+    } finally {
+      if (montado.current) setCarregando(false);
+    }
+    ultimoIntervalo.current = intervalo;
+    const espera = proximaConsulta(intervalo, ativo.current);
+    setProxima(espera);
+    if (espera !== null) timer.current = setTimeout(consultar, espera);
+  }, [matchId]);
+
+  useEffect(() => {
+    montado.current = true;
+    consultar();
+
+    const assinatura = AppState.addEventListener('change', (estado) => {
+      const agoraAtivo = estado === 'active';
+      if (agoraAtivo === ativo.current) return;
+      ativo.current = agoraAtivo;
+      if (agoraAtivo) {
+        // Voltou para a tela: atualiza já, sem esperar o resto do intervalo.
+        consultar();
+      } else {
+        limpar();
+        setProxima(null);
+      }
+    });
+
+    return () => {
+      montado.current = false;
+      limpar();
+      assinatura.remove();
+    };
+  }, [consultar]);
+
+  const data = detalhe.data;
+  const placar = timeline?.score ?? data?.score;
+  const status = timeline?.status ?? data?.status;
+  const minuto = timeline?.minute ?? data?.minute ?? null;
+
+  const faixa =
+    status === 'live'
+      ? minuto !== null
+        ? t('timeline.live', { minute: rotuloMinuto(minuto) })
+        : t('timeline.liveNoMinute')
+      : status === 'finished'
+        ? t('timeline.finished')
+        : t('timeline.scheduled');
+
   return (
     <Screen
       header={
         <>
-          <View style={styles.liveStrip}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveText}>Ao vivo · 34&apos;</Text>
+          <TopBar
+            title={data ? `${data.homeTeam?.name} x ${data.awayTeam?.name}` : t('common.loading')}
+            back="arrow"
+            onBack={() => navigation.goBack()}
+          />
+          <View style={[styles.liveStrip, status !== 'live' && styles.stripIdle]}>
+            {status === 'live' ? <View style={styles.liveDot} /> : null}
+            <Text style={[styles.liveText, status !== 'live' && styles.textIdle]}>{faixa}</Text>
           </View>
           <View style={styles.scoreboard}>
-            <Text style={styles.matchup}>Real Madrid x Betis</Text>
-            <Text style={styles.score}>1 — 0</Text>
+            <View style={styles.scoreRow}>
+              <Text style={styles.team} numberOfLines={2}>
+                {data?.homeTeam?.name ?? ''}
+              </Text>
+              <Text style={styles.score}>
+                {placar?.home ?? 0} — {placar?.away ?? 0}
+              </Text>
+              <Text style={[styles.team, styles.teamRight]} numberOfLines={2}>
+                {data?.awayTeam?.name ?? ''}
+              </Text>
+            </View>
+            <Text style={styles.polling}>
+              {proxima !== null
+                ? t('timeline.nextUpdate', { seconds: Math.round(proxima / 1000) })
+                : t('timeline.paused')}
+            </Text>
           </View>
         </>
       }
       contentStyle={styles.content}
       footer={
         <BottomBar>
-          <Pressable
-            onPress={() => navigation.navigate('Tabs', { screen: 'MeusPalpites' })}
-            accessibilityRole="button"
-            style={styles.banner}
-          >
-            <Text style={styles.bannerTitle}>Seu palpite está ganhando</Text>
-            <Text style={styles.bannerDetail}>Real Madrid · 6 pts → 12 pts</Text>
-          </Pressable>
+          <Button
+            label={t('timeline.detail')}
+            variant="secondary"
+            onPress={() => navigation.navigate('DetalhePartida', { partidaId: matchId })}
+          />
         </BottomBar>
       }
     >
-      <SectionTitle>Eventos</SectionTitle>
-      {eventosAoVivo.map((evento) => {
-        const aparencia = aparenciaEvento[evento.tipo];
-        return (
-          <View key={`${evento.minuto}-${evento.tipo}`} style={styles.eventRow}>
-            <Text style={styles.minute}>{evento.minuto}&apos;</Text>
-            <Icon
-              name={aparencia.icone}
-              size={20}
-              color={aparencia.cor}
-              fill={aparencia.preenchido ? aparencia.cor : 'none'}
-            />
-            <Text style={styles.eventLabel}>{evento.descricao}</Text>
-          </View>
-        );
-      })}
+      <SectionTitle>{t('timeline.events_title')}</SectionTitle>
+      <AsyncBoundary
+        loading={carregando}
+        error={erro}
+        hasData={timeline !== null}
+        onRetry={consultar}
+      >
+        {timeline ? (
+          <Timeline
+            // Mais recente no topo, como numa transmissão.
+            items={eventosParaTimeline([...timeline.events].reverse(), t)}
+            emptyMessage={t('timeline.empty')}
+          />
+        ) : null}
+      </AsyncBoundary>
     </Screen>
   );
 }
@@ -78,28 +191,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     backgroundColor: colors.danBg,
   },
+  stripIdle: { backgroundColor: colors.sur2 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.dan },
   liveText: { color: colors.dan, fontSize: 13, fontWeight: '600' },
+  textIdle: { color: colors.ink2 },
   scoreboard: {
-    paddingVertical: 28,
+    paddingVertical: spacing.xl,
     paddingHorizontal: spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: colors.bd,
     alignItems: 'center',
+    gap: spacing.sm,
   },
-  matchup: { fontSize: 14, color: colors.ink2 },
-  score: {
-    fontSize: 44,
-    fontWeight: '600',
-    color: colors.ink,
-    marginTop: 10,
-    letterSpacing: -0.88,
-  },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  team: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink2 },
+  teamRight: { textAlign: 'right' },
+  score: { fontSize: 40, fontWeight: '700', color: colors.ink, letterSpacing: -0.8 },
+  polling: { fontSize: 11, color: colors.ink3 },
   content: { gap: spacing.lg, paddingBottom: spacing.xxxl },
-  eventRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  minute: { fontSize: 12, color: colors.ink3, width: 32 },
-  eventLabel: { fontSize: 14, fontWeight: '600', color: colors.ink },
-  banner: { backgroundColor: colors.accBg, borderRadius: radius.lg, padding: 14 },
-  bannerTitle: { fontSize: 13, color: colors.acc, fontWeight: '600' },
-  bannerDetail: { fontSize: 13, color: colors.acc, marginTop: 4 },
 });

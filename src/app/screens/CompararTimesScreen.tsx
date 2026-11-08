@@ -10,21 +10,16 @@ import {
   ComparisonPanel,
   Screen,
   SectionTitle,
+  Timeline,
   TopBar,
   type ComparisonMetric,
+  type TimelineItem,
 } from '../../core/ui';
 import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { resultadoMandante } from '../../modules/partidas/domain/linhaDoTempo';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CompararTimes'>;
-
-/** Cor do marcador de cada confronto, pela ótica do mandante consultado. */
-function markerColor(homeGoals: number | null, awayGoals: number | null): string {
-  if (homeGoals === null || awayGoals === null) return colors.bd2;
-  if (homeGoals > awayGoals) return colors.ok;
-  if (homeGoals < awayGoals) return colors.dan;
-  return colors.bd2;
-}
 
 export function CompararTimesScreen({ navigation, route }: Props) {
   const { t, formatDate } = useI18n();
@@ -52,6 +47,38 @@ export function CompararTimesScreen({ navigation, route }: Props) {
           away: data.form.away.score,
         },
       ]
+    : [];
+
+  /**
+   * RF44: o confronto direto como linha do tempo. O tom segue a ótica do
+   * mandante consultado: verde quando ele venceu, vermelho quando perdeu,
+   * mesmo nos jogos em que ele era o visitante.
+   */
+  const confrontos: TimelineItem[] = data
+    ? data.history.slice(0, 10).map((confronto) => {
+        const resultado = resultadoMandante(confronto.score.home, confronto.score.away);
+        const vencedor =
+          resultado === 'vitoria'
+            ? confronto.homeTeam
+            : resultado === 'derrota'
+              ? confronto.awayTeam
+              : null;
+        const tone: TimelineItem['tone'] =
+          vencedor === null ? 'neutral' : vencedor === data.homeTeam.name ? 'ok' : 'danger';
+        return {
+          id: confronto.id,
+          time: formatDate(confronto.kickoffAt, { month: 'short', year: '2-digit' }),
+          icon: 'ball',
+          tone,
+          title: `${confronto.homeTeam} ${confronto.score.home ?? '-'} x ${confronto.score.away ?? '-'} ${confronto.awayTeam}`,
+          subtitle: [
+            vencedor ? t('compare.winnerHome', { team: vencedor }) : t('compare.draw'),
+            confronto.league,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      })
     : [];
 
   return (
@@ -87,30 +114,8 @@ export function CompararTimesScreen({ navigation, route }: Props) {
 
             <ComparisonPanel metrics={metrics} />
 
-            <SectionTitle style={styles.section}>{t('compare.recentMatches')}</SectionTitle>
-            {data.history.length === 0 ? (
-              <Text style={styles.empty}>{t('common.empty')}</Text>
-            ) : (
-              data.history.slice(0, 10).map((confronto) => (
-                <View key={confronto.id} style={styles.matchRow}>
-                  <View
-                    style={[
-                      styles.marker,
-                      { backgroundColor: markerColor(confronto.score.home, confronto.score.away) },
-                    ]}
-                  />
-                  <Text style={styles.score}>
-                    {confronto.score.home} x {confronto.score.away}
-                  </Text>
-                  <Text style={styles.teams2} numberOfLines={1}>
-                    {confronto.homeTeam} x {confronto.awayTeam}
-                  </Text>
-                  <Text style={styles.date}>
-                    {formatDate(confronto.kickoffAt, { month: 'short', year: '2-digit' })}
-                  </Text>
-                </View>
-              ))
-            )}
+            <SectionTitle style={styles.section}>{t('compare.timeline')}</SectionTitle>
+            <Timeline items={confrontos} emptyMessage={t('common.empty')} />
           </>
         ) : null}
       </AsyncBoundary>
@@ -135,15 +140,4 @@ const styles = StyleSheet.create({
   recordValue: { fontSize: 20, fontWeight: '600', color: colors.ink },
   recordLabel: { fontSize: 12, color: colors.ink3, marginTop: 2 },
   section: { marginTop: 4 },
-  empty: { fontSize: 13, color: colors.ink3 },
-  matchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  marker: { width: 10, height: 10, borderRadius: 5 },
-  score: { fontSize: 14, fontWeight: '600', color: colors.ink, width: 48 },
-  teams2: { flex: 1, fontSize: 12, color: colors.ink2 },
-  date: { fontSize: 12, color: colors.ink3 },
 });

@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DicaDoDia } from './home/DicaDoDia';
 import { PartidaCard } from './home/PartidaCard';
 import { toPartida } from './home/toPartida';
 import { ApiError } from '../../core/api/ApiError';
@@ -162,6 +163,21 @@ export function HomeScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.acc} />
           }
         >
+          <DicaDoDia onOpen={(id) => navigation.navigate('DetalhePartida', { partidaId: id })} />
+
+          <Pressable
+            onPress={() => navigation.navigate('PalpiteMultiplo')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.multiple, pressed && styles.pressed]}
+          >
+            <Icon name="layers" size={20} color={colors.acc} />
+            <View style={styles.multipleText}>
+              <Text style={styles.multipleTitle}>{t('home.multiple')}</Text>
+              <Text style={styles.multipleHint}>{t('home.multipleHint')}</Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.ink3} />
+          </Pressable>
+
           {matches.some((match) => match.stale) ? (
             <Text style={styles.stale}>{t('home.staleWarning')}</Text>
           ) : null}
@@ -201,5 +217,19 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   stale: { fontSize: 12, color: colors.warn, fontWeight: '600' },
+  multiple: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.bd,
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  pressed: { opacity: 0.8 },
+  multipleText: { flex: 1 },
+  multipleTitle: { fontSize: 14, fontWeight: '600', color: colors.ink },
+  multipleHint: { fontSize: 12, color: colors.ink3 },
   synced: { fontSize: 11, color: colors.ink3, textAlign: 'center', marginTop: spacing.sm },
 });
