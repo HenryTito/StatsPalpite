@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   },
   disabled: { backgroundColor: colors.sur2, borderWidth: 0 },
   pressed: { opacity: 0.85 },
-  label: { fontSize: 15, fontWeight: '600' },
+  label: { fontSize: 15, fontWeight: '700' },
   labelDisabled: { color: colors.ink3 },
 });
 

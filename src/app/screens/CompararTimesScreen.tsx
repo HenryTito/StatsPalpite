@@ -21,7 +21,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CompararTimes'>;
 /** Cor do marcador de cada confronto, pela ótica do mandante consultado. */
 function markerColor(homeGoals: number | null, awayGoals: number | null): string {
   if (homeGoals === null || awayGoals === null) return colors.bd2;
-  if (homeGoals > awayGoals) return colors.acc;
+  if (homeGoals > awayGoals) return colors.ok;
   if (homeGoals < awayGoals) return colors.dan;
   return colors.bd2;
 }

@@ -1,7 +1,8 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useI18n } from '../../core/i18n';
 import { colors, layout } from '../../core/theme';
 import { Icon, IconName } from '../../core/ui';
 
@@ -12,16 +13,21 @@ const icons: Record<string, IconName> = {
   Perfil: 'user',
 };
 
-const labels: Record<string, string> = {
-  Home: 'Inicio',
-  MeusPalpites: 'Meus palpites',
-  Ranking: 'Ranking',
-  Perfil: 'Perfil',
+/** Chave de tradução do rótulo de cada aba. */
+const labelKeys: Record<string, string> = {
+  Home: 'tabs.home',
+  MeusPalpites: 'tabs.predictions',
+  Ranking: 'tabs.ranking',
+  Perfil: 'tabs.profile',
 };
 
-/** Barra inferior do design: 64pt, 4 itens, icone acentuado quando ativo. */
+/**
+ * Barra inferior: 64pt, 4 itens com ícone e rótulo. A aba ativa fica em
+ * laranja, com um traço da marca no topo, como na barra do Cartola.
+ */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { t } = useI18n();
 
   return (
     <View
@@ -32,6 +38,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const focused = state.index === index;
+        const label = t(labelKeys[route.name] ?? route.name);
         const onPress = () => {
           const event = navigation.emit({
             type: 'tabPress',
@@ -49,15 +56,23 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={labels[route.name]}
+            accessibilityLabel={label}
             style={styles.item}
           >
+            <View style={[styles.indicator, focused && styles.indicatorActive]} />
             <Icon
               name={icons[route.name] ?? 'home'}
-              size={24}
+              size={22}
               color={focused ? colors.acc : colors.ink3}
-              strokeWidth={focused ? 1.8 : 1.6}
+              strokeWidth={focused ? 2 : 1.6}
             />
+            <Text
+              style={[styles.label, focused && styles.labelActive]}
+              numberOfLines={1}
+              allowFontScaling={false}
+            >
+              {label}
+            </Text>
           </Pressable>
         );
       })}
@@ -68,11 +83,22 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
+    alignItems: 'stretch',
     borderTopWidth: 1,
     borderTopColor: colors.bd,
     backgroundColor: colors.sur,
   },
-  item: { padding: 8 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  indicator: {
+    position: 'absolute',
+    top: 0,
+    width: 32,
+    height: 3,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    backgroundColor: 'transparent',
+  },
+  indicatorActive: { backgroundColor: colors.acc },
+  label: { fontSize: 11, fontWeight: '500', color: colors.ink3 },
+  labelActive: { color: colors.acc, fontWeight: '700' },
 });

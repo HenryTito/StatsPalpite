@@ -93,7 +93,7 @@ export function CadastroScreen({ navigation }: Props) {
         right={
           usuarioStatus?.available ? (
             <View style={styles.adornment}>
-              <Icon name="check" size={18} color={colors.acc} strokeWidth={2.2} />
+              <Icon name="check" size={18} color={colors.ok} strokeWidth={2.2} />
             </View>
           ) : undefined
         }

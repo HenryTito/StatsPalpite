@@ -14,7 +14,7 @@ const aparenciaEvento: Record<
   EventoPartida['tipo'],
   { icone: IconName; cor: string; preenchido?: boolean }
 > = {
-  gol: { icone: 'ball', cor: colors.acc },
+  gol: { icone: 'ball', cor: colors.ok },
   'cartao-amarelo': { icone: 'card', cor: colors.warn, preenchido: true },
   substituicao: { icone: 'substitution', cor: colors.ink2 },
   inicio: { icone: 'play', cor: colors.ink2 },

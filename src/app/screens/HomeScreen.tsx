@@ -103,6 +103,7 @@ export function HomeScreen() {
 
   return (
     <Screen
+      brand
       header={
         <TopBar
           title={t('home.title')}
@@ -115,7 +116,7 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('search.title')}
               >
-                <Icon name="search" size={22} color={colors.ink} />
+                <Icon name="search" size={22} color={colors.onBrand} />
               </Pressable>
               <Pressable
                 onPress={() => navigation.navigate('ResumoDiario')}
@@ -123,7 +124,7 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('digest.title')}
               >
-                <Icon name="bell" size={22} color={colors.ink} />
+                <Icon name="bell" size={22} color={colors.onBrand} />
               </Pressable>
             </View>
           }

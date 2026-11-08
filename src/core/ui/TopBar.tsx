@@ -6,7 +6,10 @@ import { colors, layout, spacing } from '../theme';
 
 type Props = {
   title: string;
-  /** `large` reproduz os titulos de 20pt das telas raiz. */
+  /**
+   * `large` reproduz os titulos de 20pt das telas raiz, sobre a faixa laranja
+   * da marca (cabeçalho no estilo Cartola).
+   */
   variant?: 'large' | 'compact';
   /** Icone de retorno: seta em telas empilhadas, X em telas modais. */
   back?: 'arrow' | 'close';
@@ -15,8 +18,10 @@ type Props = {
 };
 
 export function TopBar({ title, variant = 'compact', back, onBack, right }: Props) {
+  const brand = variant === 'large';
+
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, brand && styles.barBrand]}>
       <View style={styles.left}>
         {back ? (
           <Pressable
@@ -25,7 +30,12 @@ export function TopBar({ title, variant = 'compact', back, onBack, right }: Prop
             accessibilityRole="button"
             accessibilityLabel="Voltar"
           >
-            <Icon name={back === 'close' ? 'close' : 'chevron-left'} size={22} strokeWidth={1.8} />
+            <Icon
+              name={back === 'close' ? 'close' : 'chevron-left'}
+              size={22}
+              strokeWidth={1.8}
+              color={brand ? colors.onBrand : colors.ink}
+            />
           </Pressable>
         ) : null}
         <Text style={variant === 'large' ? styles.titleLarge : styles.title} numberOfLines={1}>
@@ -49,7 +59,8 @@ const styles = StyleSheet.create({
   },
   left: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexShrink: 1 },
   title: { fontSize: 16, fontWeight: '600', color: colors.ink },
-  titleLarge: { fontSize: 20, fontWeight: '600', color: colors.ink, letterSpacing: -0.2 },
+  barBrand: { backgroundColor: colors.brand, borderBottomColor: colors.brand },
+  titleLarge: { fontSize: 20, fontWeight: '700', color: colors.onBrand, letterSpacing: -0.2 },
 });
 
 export const topBarHeight = layout.topBarHeight;

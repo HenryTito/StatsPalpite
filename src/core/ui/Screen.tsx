@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../theme';
 
@@ -13,10 +13,23 @@ type Props = {
   /** Desativa a rolagem quando a tela ja controla o proprio scroll. */
   scroll?: boolean;
   contentStyle?: ViewStyle;
+  /**
+   * Pinta a área da barra de status com a cor da marca, para emendar com a
+   * faixa laranja do `TopBar variant="large"` das telas raiz.
+   */
+  brand?: boolean;
 };
 
 /** Esqueleto comum das telas: superficie, header fixo, corpo rolavel e rodape. */
-export function Screen({ children, header, footer, scroll = true, contentStyle }: Props) {
+export function Screen({
+  children,
+  header,
+  footer,
+  scroll = true,
+  contentStyle,
+  brand = false,
+}: Props) {
+  const insets = useSafeAreaInsets();
   const body = scroll ? (
     <ScrollView
       style={styles.flex}
@@ -30,7 +43,8 @@ export function Screen({ children, header, footer, scroll = true, contentStyle }
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.root} edges={brand ? ['bottom'] : ['top', 'bottom']}>
+      {brand ? <View style={[styles.brandTop, { height: insets.top }]} /> : null}
       {header}
       {body}
       {footer}
@@ -41,5 +55,6 @@ export function Screen({ children, header, footer, scroll = true, contentStyle }
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sur },
   flex: { flex: 1 },
+  brandTop: { backgroundColor: colors.brand },
   content: { padding: spacing.xl, gap: spacing.md },
 });

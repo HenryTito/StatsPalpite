@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceita.
+Aceita. A paleta em si foi substituída pelo ADR-003; a decisão de tokens continua.
 
 ## Contexto
 

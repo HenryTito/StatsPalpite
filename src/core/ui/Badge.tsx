@@ -2,7 +2,7 @@ import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 
 import { colors, radius } from '../theme';
 
-export type BadgeTone = 'accent' | 'warn' | 'danger' | 'neutral' | 'admin';
+export type BadgeTone = 'accent' | 'ok' | 'warn' | 'danger' | 'neutral' | 'admin';
 
 type Props = {
   label: string;
@@ -31,6 +31,7 @@ const styles = StyleSheet.create({
 
 const toneStyles: Record<BadgeTone, { container: ViewStyle; label: { color: string } }> = {
   accent: { container: { backgroundColor: colors.accBg }, label: { color: colors.acc } },
+  ok: { container: { backgroundColor: colors.okBg }, label: { color: colors.ok } },
   warn: { container: { backgroundColor: colors.warnBg }, label: { color: colors.warn } },
   danger: { container: { backgroundColor: colors.danBg }, label: { color: colors.dan } },
   neutral: { container: { backgroundColor: colors.sur2 }, label: { color: colors.ink2 } },

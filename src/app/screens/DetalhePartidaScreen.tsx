@@ -29,7 +29,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'DetalhePartida'>;
 
 /** Cores do selo de forma recente por resultado. */
 const formaTone = {
-  W: { background: colors.accBg, color: colors.acc },
+  W: { background: colors.okBg, color: colors.ok },
   D: { background: colors.sur2, color: colors.ink2 },
   L: { background: colors.danBg, color: colors.dan },
 } as const;

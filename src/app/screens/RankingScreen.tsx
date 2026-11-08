@@ -22,6 +22,7 @@ export function RankingScreen() {
 
   return (
     <Screen
+      brand
       header={
         <>
           <TopBar title={t('ranking.title')} variant="large" />

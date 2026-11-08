@@ -21,7 +21,7 @@ function statusBadge(
     case 'pending':
       return { label: t('prediction.awaiting'), tone: 'warn' };
     case 'won':
-      return { label: `+${prediction.pointsAwarded ?? 0} pts`, tone: 'accent' };
+      return { label: `+${prediction.pointsAwarded ?? 0} pts`, tone: 'ok' };
     case 'lost':
       return { label: `${prediction.pointsAwarded ?? 0} pts`, tone: 'danger' };
     case 'cancelled':
@@ -98,6 +98,7 @@ export function MeusPalpitesScreen() {
 
   return (
     <Screen
+      brand
       header={
         <>
           <TopBar title={t('tabs.predictions')} variant="large" />

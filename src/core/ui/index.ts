@@ -4,6 +4,8 @@ export { ComparisonPanel } from './ComparisonPanel';
 export type { ComparisonMetric } from './ComparisonPanel';
 export { ErrorBoundary } from './ErrorBoundary';
 export { LineChart } from './LineChart';
+export { LineupPitch } from './LineupPitch';
+export type { LineupPitchCoach, LineupPitchPlayer } from './LineupPitch';
 export type { ChartPoint } from './LineChart';
 export { Badge } from './Badge';
 export type { BadgeTone } from './Badge';

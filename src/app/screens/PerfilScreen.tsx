@@ -38,6 +38,7 @@ export function PerfilScreen() {
 
   return (
     <Screen
+      brand
       header={
         <View style={styles.header}>
           <View style={styles.identity}>
@@ -55,7 +56,7 @@ export function PerfilScreen() {
               </Text>
             </View>
           </View>
-          <Icon name="settings" size={22} color={colors.ink} />
+          <Icon name="settings" size={22} color={colors.onBrand} />
         </View>
       }
       contentStyle={styles.content}
@@ -98,7 +99,7 @@ export function PerfilScreen() {
           />
           {data?.history && data.history.change !== 0 ? (
             <Text
-              style={[styles.change, { color: data.history.change > 0 ? colors.acc : colors.dan }]}
+              style={[styles.change, { color: data.history.change > 0 ? colors.ok : colors.dan }]}
             >
               {data.history.change > 0 ? '▲' : '▼'} {Math.abs(data.history.change)} posições em{' '}
               {data.history.days} dias
@@ -137,8 +138,7 @@ export function PerfilScreen() {
 const styles = StyleSheet.create({
   header: {
     height: 76,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.bd,
+    backgroundColor: colors.brand,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -149,13 +149,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.accBg,
+    backgroundColor: colors.onBrand,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initials: { color: colors.acc, fontWeight: '600', fontSize: 14 },
-  username: { fontSize: 16, fontWeight: '600', color: colors.ink },
-  subtitle: { fontSize: 12, color: colors.ink3, marginTop: 2 },
+  initials: { color: colors.brand, fontWeight: '700', fontSize: 14 },
+  username: { fontSize: 16, fontWeight: '700', color: colors.onBrand },
+  subtitle: { fontSize: 12, color: colors.onBrand, opacity: 0.85, marginTop: 2 },
   content: { gap: 14, paddingBottom: spacing.xxxl },
   tiles: { flexDirection: 'row', gap: 10 },
   section: { marginTop: 6 },

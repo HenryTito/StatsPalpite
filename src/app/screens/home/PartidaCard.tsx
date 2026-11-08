@@ -8,7 +8,7 @@ import type { Partida } from '../../../modules/partidas/domain/Partida';
 
 /** Cor do selo que diz se a partida ainda aceita palpite. */
 const janelaTone: Record<JanelaPalpite, BadgeTone> = {
-  aberta: 'accent',
+  aberta: 'ok',
   'em-andamento': 'warn',
   encerrada: 'neutral',
 };
