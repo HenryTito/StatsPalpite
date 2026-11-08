@@ -367,3 +367,10 @@ describe('entradas da rede da dica do dia (RF42)', () => {
     expect(awayForm).toBe(0);
   });
 });
+
+describe('jogo sem eventos publicados', () => {
+  it('um 0 x 0 sem evento nenhum não vira resumo completo', () => {
+    const summary = summarizeEvents([], { homeGoals: 0, awayGoals: 0, outcome: () => 'draw' });
+    expect(summary.complete).toBe(false);
+  });
+});

@@ -89,7 +89,8 @@ function summarizeEvents(events, match) {
         : null;
     })(),
     // Eventos que não explicam o placar inteiro não sustentam um resumo de gols.
-    complete: goals.length === scoreTotal,
+    // Sem evento nenhum não há resumo, nem num 0 x 0: a fonte pode só não publicar.
+    complete: events.length > 0 && goals.length === scoreTotal,
   };
 }
 

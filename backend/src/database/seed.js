@@ -112,6 +112,13 @@ async function seedPredictions(users) {
         settledAt = match.kickoffAt;
       }
 
+      // A data do palpite fica no passado, como seria de verdade: um dia
+      // antes do jogo, ou alguns dias atrás para jogos futuros. Criar tudo
+      // "agora" faria o orçamento de hoje (RF47) aparecer estourado.
+      const createdAt = actual
+        ? new Date(new Date(match.kickoffAt).getTime() - 86400000)
+        : new Date(Date.now() - (1 + (matchIndex % 4)) * 86400000);
+
       const [, wasCreated] = await Prediction.findOrCreate({
         where: { userId: user.id, matchId: match.id },
         defaults: {
@@ -123,6 +130,7 @@ async function seedPredictions(users) {
           pointsAwarded,
           settledAt,
           justification: matchIndex % 5 === 0 ? 'Mando de campo e forma recente favorecem.' : null,
+          createdAt,
         },
       });
       if (wasCreated) created += 1;

@@ -332,7 +332,9 @@ async function goalsByInterval(teamId, { limit = 10 } = {}) {
     );
     const scoreTotal = (match.homeGoals ?? 0) + (match.awayGoals ?? 0);
     // Só conta o jogo cujos eventos explicam o placar inteiro; parcial distorceria a faixa.
-    if (goals.length !== scoreTotal) return;
+    // Um 0 x 0 sem evento nenhum não prova nada: 0 gols batem com 0 eventos
+    // mesmo quando a fonte simplesmente não publica eventos.
+    if (!(match.events ?? []).length || goals.length !== scoreTotal) return;
     matchesWithEvents += 1;
 
     const side = match.homeTeamId === teamId ? 'home' : 'away';
