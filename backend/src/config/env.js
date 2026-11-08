@@ -113,6 +113,12 @@ module.exports = {
 
   sentryDsn: process.env.SENTRY_DSN || '',
 
+  /** Jobs periódicos (RF09). Zero desliga; em teste ficam sempre desligados. */
+  jobs: {
+    settleIntervalMinutes: isTest ? 0 : int('SETTLE_INTERVAL_MINUTES', 5),
+    syncIntervalMinutes: isTest ? 0 : int('SYNC_INTERVAL_MINUTES', 30),
+  },
+
   http: {
     /**
      * Quantos proxies há na frente da API. Com 0, o Express ignora

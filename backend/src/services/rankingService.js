@@ -2,7 +2,7 @@
 
 const { Op, QueryTypes } = require('sequelize');
 
-const { sequelize, User, RankingSnapshot } = require('../models');
+const { sequelize, User, RankingSnapshot, RankingChange, Match, Team } = require('../models');
 const AppError = require('../utils/AppError');
 
 /** Janela do gráfico de evolução do RF71. */
@@ -72,6 +72,11 @@ async function getUserPosition(userId) {
     points: user.points,
     pointsToClimb: above ? above.points - user.points + 1 : 0,
     leaderPoints: leader ? leader.points : user.points,
+    /** RF80: quanto falta para passar o líder; zero para quem já lidera. */
+    pointsToLeader:
+      Number(position) === 1
+        ? 0
+        : Math.max(0, (leader ? leader.points : user.points) - user.points + 1),
   };
 }
 
@@ -146,7 +151,48 @@ async function captureDailySnapshot({ date = new Date() } = {}) {
   return { capturedOn, users: users.length };
 }
 
+/**
+ * Histórico de mudanças de posição (RF84), da mais recente para a mais antiga.
+ * Cada linha diz qual apuração moveu o usuário e quanto.
+ */
+async function getRankingChanges(userId, { limit = 30 } = {}) {
+  const changes = await RankingChange.findAll({
+    where: { userId },
+    include: [
+      {
+        model: Match,
+        as: 'match',
+        attributes: ['id', 'kickoffAt', 'homeGoals', 'awayGoals'],
+        include: [
+          { model: Team, as: 'homeTeam', attributes: ['name'] },
+          { model: Team, as: 'awayTeam', attributes: ['name'] },
+        ],
+      },
+    ],
+    order: [['createdAt', 'DESC']],
+    limit: Math.min(Number(limit) || 30, 100),
+  });
+
+  return changes.map((change) => ({
+    id: change.id,
+    at: change.createdAt,
+    previousPosition: change.previousPosition,
+    newPosition: change.newPosition,
+    // Posição menor é melhor: subir três posições é +3.
+    delta: change.previousPosition - change.newPosition,
+    pointsBefore: change.pointsBefore,
+    pointsAfter: change.pointsAfter,
+    match: change.match
+      ? {
+          id: change.match.id,
+          label: `${change.match.homeTeam?.name} ${change.match.homeGoals} x ${change.match.awayGoals} ${change.match.awayTeam?.name}`,
+        }
+      : null,
+  }));
+}
+
 module.exports = {
+  getRankingChanges,
   listRanking,
   getUserPosition,
   getRankingHistory,

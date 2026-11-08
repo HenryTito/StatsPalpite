@@ -23,6 +23,15 @@ function createRandom(seed) {
 
 const random = createRandom(20260101);
 
+/**
+ * Segundo gerador, só para o que veio depois da Sprint 1 (reservas, técnicos
+ * e eventos). Usar o principal deslocaria a sequência e mudaria todos os
+ * placares e estatísticas que os testes já conhecem.
+ */
+const extraRandom = createRandom(20261101);
+const extraPick = (list) => list[Math.floor(extraRandom() * list.length)];
+const extraInt = (min, max) => min + Math.floor(extraRandom() * (max - min + 1));
+
 const between = (min, max) => min + random() * (max - min);
 const intBetween = (min, max) => Math.floor(between(min, max + 1));
 const pick = (list) => list[Math.floor(random() * list.length)];
@@ -295,7 +304,23 @@ const LAST_NAMES = [
   'Carvalho',
   'Nogueira',
 ];
-const POSITIONS = ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Atacante'];
+/** Os onze titulares, na ordem de um 4-3-3: goleiro, defesa, meio e ataque. */
+const POSITIONS = [
+  'Goleiro',
+  'Lateral',
+  'Zagueiro',
+  'Zagueiro',
+  'Lateral',
+  'Volante',
+  'Meia',
+  'Meia',
+  'Atacante',
+  'Atacante',
+  'Atacante',
+];
+
+/** Banco de reservas: um por setor, para cobrir desfalques na escalação provável. */
+const RESERVE_POSITIONS = ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'];
 
 const REFEREES = [
   { id: 'R-001', nome: 'Anderson Daronco', pais: 'Brasil' },
@@ -316,8 +341,8 @@ const INJURY_REASONS = [
 function buildPlayers() {
   const players = [];
   TEAMS.forEach((team) => {
-    for (let index = 0; index < 11; index += 1) {
-      const position = POSITIONS[Math.min(index, POSITIONS.length - 1)];
+    for (let index = 0; index < POSITIONS.length; index += 1) {
+      const position = POSITIONS[index];
       const attacking = position === 'Atacante' || position === 'Meia';
       players.push({
         id: `P-${team.sigla}-${String(index + 1).padStart(2, '0')}`,
@@ -333,7 +358,152 @@ function buildPlayers() {
       });
     }
   });
+
+  // Reservas vêm do gerador separado, depois dos titulares de todos os times.
+  TEAMS.forEach((team) => {
+    RESERVE_POSITIONS.forEach((position, index) => {
+      const attacking = position === 'Atacante' || position === 'Meia';
+      players.push({
+        id: `P-${team.sigla}-${String(POSITIONS.length + index + 1).padStart(2, '0')}`,
+        nome_completo: `${extraPick(FIRST_NAMES)} ${extraPick(LAST_NAMES)}`,
+        posicao: position,
+        time_id: team.id,
+        temporada: {
+          gols: attacking ? extraInt(0, 6) : extraInt(0, 1),
+          assistencias: attacking ? extraInt(0, 4) : extraInt(0, 2),
+          cartoes: { amarelo: extraInt(0, 4), vermelho: 0 },
+          jogos: extraInt(3, 14),
+        },
+      });
+    });
+  });
+
   return players;
+}
+
+/** Técnicos, do gerador separado. */
+function assignCoaches() {
+  return TEAMS.map((team) => ({
+    ...team,
+    tecnico: `${extraPick(FIRST_NAMES)} ${extraPick(LAST_NAMES)}`,
+  }));
+}
+
+/** Minuto aleatório dentro de [min, max], com eventual acréscimo no fim de cada tempo. */
+function eventMinute(min, max) {
+  const minute = extraInt(min, max);
+  if (minute === 45 || minute === 90) return { minuto: minute, acrescimo: extraInt(1, 5) };
+  return { minuto: minute, acrescimo: null };
+}
+
+/**
+ * Eventos coerentes com o placar: exatamente um gol por gol do placar, e nada
+ * depois do minuto corrente numa partida ao vivo.
+ */
+function buildEvents(matches, players) {
+  const events = [];
+  const squadOf = new Map();
+  players.forEach((player) => {
+    const list = squadOf.get(player.time_id) ?? [];
+    list.push(player);
+    squadOf.set(player.time_id, list);
+  });
+
+  matches
+    .filter((match) => match.placar)
+    .forEach((match) => {
+      const lastMinute = match.situacao === 'LIVE' ? match.minuto_atual : 90;
+      const sides = [
+        { lado: 'casa', team: match.mandante, goals: match.placar.casa, rival: match.visitante },
+        { lado: 'fora', team: match.visitante, goals: match.placar.fora, rival: match.mandante },
+      ];
+
+      sides.forEach(({ lado, team, goals, rival }) => {
+        const squad = squadOf.get(team) ?? [];
+        const attackers = squad.filter((player) => ['Atacante', 'Meia'].includes(player.posicao));
+        for (let goal = 0; goal < goals; goal += 1) {
+          const roll = extraRandom();
+          const when = eventMinute(1, lastMinute);
+          if (roll < 0.04) {
+            // Gol contra: marcado por alguém do rival, mas conta para este lado.
+            const defender = extraPick(
+              (squadOf.get(rival) ?? []).filter((p) => p.posicao !== 'Atacante'),
+            );
+            events.push({
+              fixture_id: match.fixture_id,
+              tipo: 'GOL_CONTRA',
+              lado,
+              jogador: defender?.nome_completo ?? null,
+              ...when,
+            });
+          } else if (roll < 0.14) {
+            events.push({
+              fixture_id: match.fixture_id,
+              tipo: 'GOL_PENALTI',
+              lado,
+              jogador: extraPick(attackers)?.nome_completo ?? null,
+              ...when,
+            });
+          } else {
+            const scorer = extraPick(attackers);
+            const helper = extraPick(squad.filter((player) => player !== scorer));
+            events.push({
+              fixture_id: match.fixture_id,
+              tipo: 'GOL',
+              lado,
+              jogador: scorer?.nome_completo ?? null,
+              relacionado: extraRandom() < 0.7 ? (helper?.nome_completo ?? null) : null,
+              ...when,
+            });
+          }
+        }
+
+        const yellows = extraInt(0, 3);
+        for (let card = 0; card < yellows; card += 1) {
+          events.push({
+            fixture_id: match.fixture_id,
+            tipo: 'AMARELO',
+            lado,
+            jogador: extraPick(squad)?.nome_completo ?? null,
+            ...eventMinute(5, lastMinute),
+          });
+        }
+        if (extraRandom() < 0.06) {
+          events.push({
+            fixture_id: match.fixture_id,
+            tipo: 'VERMELHO',
+            lado,
+            jogador: extraPick(squad)?.nome_completo ?? null,
+            ...eventMinute(30, lastMinute),
+          });
+        }
+
+        // Substituições só depois do intervalo, e só se o jogo já chegou lá.
+        if (lastMinute > 55) {
+          const reserves = squad.slice(POSITIONS.length);
+          const starters = squad.slice(1, POSITIONS.length);
+          const changes = extraInt(1, 3);
+          for (let sub = 0; sub < changes; sub += 1) {
+            events.push({
+              fixture_id: match.fixture_id,
+              tipo: 'SUBSTITUICAO',
+              lado,
+              jogador: reserves[sub % Math.max(1, reserves.length)]?.nome_completo ?? null,
+              relacionado: extraPick(starters)?.nome_completo ?? null,
+              ...eventMinute(55, Math.min(88, lastMinute)),
+            });
+          }
+        }
+      });
+    });
+
+  // A ordem da fonte é a do relógio, como numa transmissão.
+  return events.sort(
+    (a, b) =>
+      a.fixture_id.localeCompare(b.fixture_id) ||
+      a.minuto - b.minuto ||
+      (a.acrescimo ?? 0) - (b.acrescimo ?? 0),
+  );
 }
 
 /** Gera o calendário: passado encerrado, hoje em vários estados, futuro agendado. */
@@ -469,16 +639,19 @@ function buildReferees() {
 function build(referenceDate = new Date()) {
   const players = buildPlayers();
   const matches = buildMatches(referenceDate);
-  return {
+  const raw = {
     competicoes: LEAGUES,
     locais: VENUES,
-    clubes: TEAMS,
     atletas: players,
     partidas: matches,
     estatisticas: buildStatistics(matches),
     desfalques: buildInjuries(players),
     arbitros: buildReferees(),
   };
+  // O que usa o gerador separado vem por último, para não mexer no principal.
+  raw.clubes = assignCoaches();
+  raw.eventos = buildEvents(matches, players);
+  return raw;
 }
 
 module.exports = { build, LEAGUES, TEAMS, VENUES, REFEREES };

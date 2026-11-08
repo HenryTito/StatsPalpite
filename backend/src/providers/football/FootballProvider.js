@@ -54,6 +54,19 @@ class FootballProvider {
   async fetchReferees() {
     throw new Error('não implementado');
   }
+
+  /**
+   * Eventos das partidas (gols, cartões, substituições). Opcional: a fonte
+   * que não os tem devolve lista vazia, e a linha do tempo diz que não há
+   * eventos em vez de inventar.
+   *
+   * @param {string[]|null} matchExternalIds
+   * @returns {Promise<import('../contracts').MatchEventDTO[]>}
+   */
+  // eslint-disable-next-line no-unused-vars
+  async fetchEvents(matchExternalIds) {
+    return [];
+  }
 }
 
 module.exports = FootballProvider;

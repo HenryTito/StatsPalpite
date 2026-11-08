@@ -31,6 +31,7 @@
  * @property {string|null} logoUrl
  * @property {string|null} leagueExternalId
  * @property {string|null} venueExternalId
+ * @property {string|null} [coachName]
  *
  * @typedef {Object} MatchDTO
  * @property {string} externalId
@@ -81,6 +82,15 @@
  * @property {number|null} avgRedCards
  * @property {number|null} avgPenalties
  *
+ * @typedef {Object} MatchEventDTO
+ * @property {string} matchExternalId
+ * @property {number} minute
+ * @property {number|null} extraMinute
+ * @property {'goal'|'own_goal'|'penalty_goal'|'missed_penalty'|'yellow_card'|'red_card'|'substitution'} type
+ * @property {'home'|'away'} side  lado favorecido no placar (gol contra: o lado que ganhou o gol)
+ * @property {string|null} playerName
+ * @property {string|null} relatedPlayerName
+ *
  * @typedef {Object} WeatherDTO
  * @property {number} temperatureC
  * @property {number|null} feelsLikeC
@@ -94,7 +104,18 @@
 /** Status de partida aceitos no domínio. */
 const MATCH_STATUS = Object.freeze(['scheduled', 'live', 'finished', 'postponed', 'cancelled']);
 
+/** Tipos de evento de partida aceitos no domínio. */
+const EVENT_TYPES = Object.freeze([
+  'goal',
+  'own_goal',
+  'penalty_goal',
+  'missed_penalty',
+  'yellow_card',
+  'red_card',
+  'substitution',
+]);
+
 /** Status de desfalque aceitos no domínio. */
 const INJURY_STATUS = Object.freeze(['out', 'doubtful', 'suspended']);
 
-module.exports = { MATCH_STATUS, INJURY_STATUS };
+module.exports = { MATCH_STATUS, INJURY_STATUS, EVENT_TYPES };

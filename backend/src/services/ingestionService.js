@@ -11,6 +11,7 @@ const {
   Match,
   MatchStatistic,
   Injury,
+  MatchEvent,
 } = require('../models');
 const { getIngestionEngine } = require('../providers');
 
@@ -59,6 +60,7 @@ async function upsertTeams(dtos, { leagues, venues }, transaction) {
       logoUrl: dto.logoUrl,
       leagueId: leagues.get(dto.leagueExternalId) ?? null,
       venueId: venues.get(dto.venueExternalId) ?? null,
+      coachName: dto.coachName ?? null,
     };
     await Team.findOrCreate({
       where: { externalId: dto.externalId },
@@ -188,6 +190,38 @@ async function replaceInjuries(dtos, { players, teams }, transaction) {
 }
 
 /**
+ * Substitui os eventos das partidas que vieram no lote.
+ *
+ * Só toca as partidas para as quais a fonte mandou algum evento: uma fonte
+ * sem eventos (o plano gratuito do Football-Data) não apaga o que outra
+ * sincronização já gravou.
+ */
+async function replaceEvents(dtos, { matches }, transaction) {
+  const byMatch = new Map();
+  dtos.forEach((dto) => {
+    const matchId = matches.get(dto.matchExternalId);
+    if (!matchId) return;
+    const list = byMatch.get(matchId) ?? [];
+    list.push({
+      matchId,
+      minute: dto.minute,
+      extraMinute: dto.extraMinute ?? null,
+      type: dto.type,
+      side: dto.side,
+      playerName: dto.playerName ?? null,
+      relatedPlayerName: dto.relatedPlayerName ?? null,
+    });
+    byMatch.set(matchId, list);
+  });
+
+  if (!byMatch.size) return 0;
+  await MatchEvent.destroy({ where: { matchId: [...byMatch.keys()] }, transaction });
+  const rows = [...byMatch.values()].flat();
+  await MatchEvent.bulkCreate(rows, { transaction });
+  return rows.length;
+}
+
+/**
  * Sincronização completa. Tudo numa transação: um erro no meio não deixa o
  * banco com metade do catálogo novo e metade do antigo.
  *
@@ -208,6 +242,7 @@ async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
     matches: matchDtos,
     injuries: injuryDtos,
     statistics: statisticDtos,
+    events: eventDtos = [],
   } = catalog;
 
   const summary = await sequelize.transaction(async (transaction) => {
@@ -226,6 +261,7 @@ async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
 
     const statistics = await upsertStatistics(statisticDtos, { matches }, transaction);
     const injuries = await replaceInjuries(injuryDtos, { players, teams }, transaction);
+    const events = await replaceEvents(eventDtos, { matches }, transaction);
 
     return {
       leagues: leagues.size,
@@ -237,6 +273,7 @@ async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
       matchesSkipped: matchResult.skipped,
       statistics,
       injuries,
+      events,
     };
   });
 
@@ -245,4 +282,4 @@ async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
   return { ...summary, source, durationMs };
 }
 
-module.exports = { syncAll, indexBy };
+module.exports = { syncAll, indexBy, replaceEvents };

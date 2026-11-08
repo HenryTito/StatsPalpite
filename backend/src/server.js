@@ -3,6 +3,7 @@
 const { createApp } = require('./app');
 const env = require('./config/env');
 const logger = require('./config/logger');
+const scheduler = require('./jobs/scheduler');
 const { sequelize } = require('./models');
 
 async function start() {
@@ -19,9 +20,12 @@ async function start() {
     logger.info('API no ar', { port: env.port, env: env.nodeEnv });
   });
 
+  scheduler.start();
+
   // Encerramento limpo: para de aceitar conexões antes de fechar o pool.
   const shutdown = (signal) => async () => {
     logger.info('encerrando', { signal });
+    scheduler.stop();
     server.close(async () => {
       await sequelize.close();
       process.exit(0);

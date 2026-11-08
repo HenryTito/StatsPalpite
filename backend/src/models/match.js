@@ -39,6 +39,7 @@ module.exports = (sequelize, DataTypes) => {
     Match.belongsTo(db.Referee, { foreignKey: 'refereeId', as: 'referee' });
     Match.hasOne(db.MatchStatistic, { foreignKey: 'matchId', as: 'statistics' });
     Match.hasMany(db.Prediction, { foreignKey: 'matchId', as: 'predictions' });
+    Match.hasMany(db.MatchEvent, { foreignKey: 'matchId', as: 'events' });
   };
 
   /** Vencedor real da partida, ou null enquanto ela não termina. */

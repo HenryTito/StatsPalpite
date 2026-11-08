@@ -1,11 +1,11 @@
 'use strict';
 
-const { Op, fn, col, literal } = require('sequelize');
+const { Op, literal } = require('sequelize');
 
 const { Match, League, Team, Prediction, User } = require('../models');
 const matchService = require('./matchService');
 const rankingService = require('./rankingService');
-const { toPercentages } = require('../utils/percentage');
+const { predictionBreakdown } = require('./communityService');
 
 /**
  * Resumo diário (RF53) e boletim da rodada anterior (RF77).
@@ -16,35 +16,6 @@ const { toPercentages } = require('../utils/percentage');
 
 /** Quantas partidas entram no destaque do dia. */
 const HIGHLIGHT_LIMIT = 3;
-
-/** Distribuição dos palpites da comunidade para uma partida (RF24). */
-async function predictionBreakdown(matchIds) {
-  if (!matchIds.length) return new Map();
-
-  const rows = await Prediction.findAll({
-    attributes: ['matchId', 'choice', [fn('COUNT', col('id')), 'total']],
-    where: { matchId: { [Op.in]: matchIds }, status: { [Op.ne]: 'cancelled' } },
-    group: ['matchId', 'choice'],
-    raw: true,
-  });
-
-  const byMatch = new Map();
-  rows.forEach((row) => {
-    const entry = byMatch.get(row.matchId) ?? { home: 0, draw: 0, away: 0, total: 0 };
-    const count = Number(row.total);
-    entry[row.choice] = count;
-    entry.total += count;
-    byMatch.set(row.matchId, entry);
-  });
-
-  // Converte contagem em percentual fechando exatamente em 100.
-  byMatch.forEach((entry) => {
-    if (!entry.total) return;
-    entry.percentages = toPercentages({ home: entry.home, draw: entry.draw, away: entry.away });
-  });
-
-  return byMatch;
-}
 
 /**
  * Escolhe as partidas mais relevantes do dia.

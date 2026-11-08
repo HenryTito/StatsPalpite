@@ -12,6 +12,8 @@ module.exports = (sequelize, DataTypes) => {
       logoUrl: { type: DataTypes.STRING, allowNull: true },
       leagueId: { type: DataTypes.UUID, allowNull: true },
       venueId: { type: DataTypes.UUID, allowNull: true },
+      /** Técnico, exibido no canto do campo da escalação. */
+      coachName: { type: DataTypes.STRING(140), allowNull: true },
     },
     { tableName: 'teams' },
   );

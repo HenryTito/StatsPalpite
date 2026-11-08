@@ -20,6 +20,8 @@ module.exports = (sequelize, DataTypes) => {
       },
       pointsAwarded: { type: DataTypes.INTEGER, allowNull: true },
       settledAt: { type: DataTypes.DATE, allowNull: true },
+      /** Retrato das estatísticas no momento do palpite, base do replay (RF55). */
+      snapshot: { type: DataTypes.JSONB, allowNull: true },
     },
     {
       tableName: 'predictions',
@@ -30,6 +32,8 @@ module.exports = (sequelize, DataTypes) => {
   Prediction.associate = (db) => {
     Prediction.belongsTo(db.User, { foreignKey: 'userId', as: 'user' });
     Prediction.belongsTo(db.Match, { foreignKey: 'matchId', as: 'match' });
+    Prediction.hasMany(db.PredictionLike, { foreignKey: 'predictionId', as: 'likes' });
+    Prediction.hasMany(db.PredictionReaction, { foreignKey: 'predictionId', as: 'reactions' });
   };
 
   return Prediction;

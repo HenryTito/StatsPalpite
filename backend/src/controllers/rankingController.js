@@ -11,6 +11,7 @@ const schemas = {
     offset: offset.optional(),
   }),
   history: z.object({ days: z.coerce.number().int().positive().max(365).optional() }),
+  changes: z.object({ limit: z.coerce.number().int().positive().max(100).optional() }),
 };
 
 async function list(req, res, next) {
@@ -37,4 +38,12 @@ async function myHistory(req, res, next) {
   }
 }
 
-module.exports = { schemas, list, myPosition, myHistory };
+async function myChanges(req, res, next) {
+  try {
+    res.json({ changes: await rankingService.getRankingChanges(req.user.id, req.validatedQuery) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { schemas, list, myPosition, myHistory, myChanges };

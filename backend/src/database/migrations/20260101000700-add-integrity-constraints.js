@@ -54,7 +54,8 @@ const CHECKS = [
   {
     table: 'matches',
     name: 'matches_goals_non_negative',
-    expression: '(home_goals IS NULL OR home_goals >= 0) AND (away_goals IS NULL OR away_goals >= 0)',
+    expression:
+      '(home_goals IS NULL OR home_goals >= 0) AND (away_goals IS NULL OR away_goals >= 0)',
   },
   // Minuto corrente dentro de uma partida plausível, prorrogação incluída.
   {

@@ -8,6 +8,8 @@ const matchController = require('../controllers/matchController');
 const predictionController = require('../controllers/predictionController');
 const rankingController = require('../controllers/rankingController');
 const searchController = require('../controllers/searchController');
+const socialController = require('../controllers/socialController');
+const statsController = require('../controllers/statsController');
 const systemController = require('../controllers/systemController');
 const { authenticate, optionalAuthenticate, requireRole } = require('../middlewares/authenticate');
 const { audit } = require('../middlewares/auditLog');
@@ -77,6 +79,27 @@ router.get(
   audit('match.view_statistics', (req) => `match:${req.params.id}`),
   matchController.detail,
 );
+const matchById = validate({ params: matchController.schemas.detail });
+router.get(
+  '/matches/:id/analysis',
+  matchById,
+  validate({ query: matchController.schemas.analysis }),
+  matchController.analysis,
+);
+router.get('/matches/:id/timeline', matchById, matchController.timeline);
+router.get(
+  '/matches/:id/lineups',
+  matchById,
+  validate({ query: matchController.schemas.lineups }),
+  matchController.lineups,
+);
+router.get('/matches/:id/goal-intervals', matchById, matchController.goalIntervals);
+router.get(
+  '/matches/:id/following-predictions',
+  authenticate,
+  matchById,
+  matchController.followingPredictions,
+);
 router.get(
   '/compare',
   validate({ query: matchController.schemas.compare }),
@@ -97,7 +120,8 @@ router.get(
 router.get('/venues', searchController.venues);
 router.get('/leagues', searchController.leagues);
 
-// Palpites — RF08, RF11, RF41
+// Palpites — RF08, RF09, RF11, RF30, RF35, RF41, RF47, RF55
+const predictionById = validate({ params: predictionController.schemas.byId });
 router.post(
   '/predictions',
   authenticate,
@@ -105,23 +129,89 @@ router.post(
   audit('prediction.create'),
   predictionController.create,
 );
+router.post(
+  '/predictions/batch',
+  authenticate,
+  validate({ body: predictionController.schemas.batch }),
+  audit('prediction.create_batch'),
+  predictionController.createBatch,
+);
 router.get(
   '/predictions/me',
   authenticate,
   validate({ query: predictionController.schemas.list }),
   predictionController.list,
 );
+router.get('/predictions/budget', authenticate, predictionController.budget);
+router.get('/predictions/highlight', optionalAuthenticate, predictionController.highlight);
 router.post(
   '/predictions/:id/cancel',
   authenticate,
-  validate({ params: predictionController.schemas.byId }),
+  predictionById,
   audit('prediction.cancel'),
   predictionController.cancel,
 );
+router.get('/predictions/:id/replay', authenticate, predictionById, predictionController.replay);
+
+// Social — RF13, RF46, RF65, RF72
+router.post('/predictions/:id/like', authenticate, predictionById, predictionController.like);
+router.delete('/predictions/:id/like', authenticate, predictionById, predictionController.unlike);
+router.post(
+  '/predictions/:id/reactions',
+  authenticate,
+  predictionById,
+  validate({ body: predictionController.schemas.reaction }),
+  predictionController.react,
+);
+router.get(
+  '/users/search',
+  authenticate,
+  validate({ query: socialController.schemas.search }),
+  socialController.search,
+);
+const userById = validate({ params: socialController.schemas.byId });
+router.get('/users/:id', authenticate, userById, socialController.profile);
+router.post(
+  '/users/:id/follow',
+  authenticate,
+  userById,
+  audit('social.follow'),
+  socialController.follow,
+);
+router.delete('/users/:id/follow', authenticate, userById, socialController.unfollow);
+router.get(
+  '/feed',
+  authenticate,
+  validate({ query: socialController.schemas.feed }),
+  socialController.feed,
+);
+
+// Estatísticas e análise — RF12, RF39, RF42, RF63, RF66, RF74
+router.get(
+  '/stats/me/performance',
+  authenticate,
+  validate({ query: statsController.schemas.performance }),
+  statsController.performance,
+);
+router.get('/stats/me/accuracy', authenticate, statsController.accuracy);
+router.get('/stats/me/forecast', authenticate, statsController.forecast);
+router.get('/stats/community', statsController.community);
+router.get(
+  '/stats/leagues/compare',
+  validate({ query: statsController.schemas.leagues }),
+  statsController.compareLeagues,
+);
+router.get('/tips/today', statsController.tip);
 
 // Ranking — RF10, RF71, RF80
 router.get('/ranking', validate({ query: rankingController.schemas.list }), rankingController.list);
 router.get('/ranking/me', authenticate, rankingController.myPosition);
+router.get(
+  '/ranking/me/changes',
+  authenticate,
+  validate({ query: rankingController.schemas.changes }),
+  rankingController.myChanges,
+);
 router.get(
   '/ranking/me/history',
   authenticate,
@@ -150,6 +240,13 @@ router.post(
   validate({ query: systemController.syncQuerySchema }),
   audit('admin.sync'),
   systemController.sync,
+);
+router.post(
+  '/admin/settle',
+  authenticate,
+  requireRole('admin'),
+  audit('admin.settle'),
+  systemController.settle,
 );
 router.post(
   '/admin/ranking/snapshot',

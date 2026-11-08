@@ -30,6 +30,8 @@ class IngestionEngine {
       injuries: 3600,
       referees: 86400,
       catalog: 86400,
+      // Eventos ao vivo mudam a cada lance; o cache só protege a fonte de rajadas.
+      events: 30,
       ...ttl,
     };
     /** Contadores expostos em GET /health para evidenciar o RNF11. */
@@ -129,6 +131,14 @@ class IngestionEngine {
     );
   }
 
+  /** Eventos de partidas específicas, para a linha do tempo ao vivo (RF22). */
+  async getEvents(matchExternalIds) {
+    const key = `events:${[...matchExternalIds].sort().join(',')}`;
+    return this.cached(key, this.ttl.events, () =>
+      this.withFallback('events', 'fetchEvents', [matchExternalIds]),
+    );
+  }
+
   async getReferees() {
     return this.cached('referees', this.ttl.referees, () =>
       this.withFallback('referees', 'fetchReferees'),
@@ -157,7 +167,9 @@ class IngestionEngine {
         await provider.fetchMatches({ from, to }),
         await provider.fetchInjuries(),
       ];
-      const statistics = await provider.fetchStatistics(matches.map((match) => match.externalId));
+      const matchIds = matches.map((match) => match.externalId);
+      const statistics = await provider.fetchStatistics(matchIds);
+      const events = await provider.fetchEvents(matchIds);
       return {
         source: provider.name,
         leagues,
@@ -168,6 +180,7 @@ class IngestionEngine {
         matches,
         injuries,
         statistics,
+        events,
       };
     };
 

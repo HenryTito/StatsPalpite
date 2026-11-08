@@ -72,6 +72,16 @@ class LocalFootballProvider extends FootballProvider {
   async fetchReferees() {
     return this.raw.arbitros.map(translator.toReferee);
   }
+
+  async fetchEvents(matchExternalIds = null) {
+    const wanted =
+      matchExternalIds === null || matchExternalIds === undefined
+        ? null
+        : new Set(matchExternalIds);
+    return this.raw.eventos
+      .filter((event) => !wanted || wanted.has(event.fixture_id))
+      .map(translator.toEvent);
+  }
 }
 
 module.exports = LocalFootballProvider;

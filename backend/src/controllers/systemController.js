@@ -6,6 +6,7 @@ const { sequelize } = require('../models');
 const { getIngestionEngine } = require('../providers');
 const ingestionService = require('../services/ingestionService');
 const rankingService = require('../services/rankingService');
+const settlementService = require('../services/settlementService');
 
 /**
  * Saúde do serviço. Expõe o estado das fontes e os contadores de fallback,
@@ -42,7 +43,10 @@ async function sync(req, res, next) {
     const to = new Date();
     to.setUTCDate(to.getUTCDate() + 7);
 
-    res.json(await ingestionService.syncAll({ from, to }));
+    const summary = await ingestionService.syncAll({ from, to });
+    // Resultado novo pode ter chegado: apura na sequência, sem esperar o job.
+    const settlement = await settlementService.settlePending();
+    res.json({ ...summary, settlement });
   } catch (error) {
     next(error);
   }
@@ -57,4 +61,13 @@ async function snapshotRanking(req, res, next) {
   }
 }
 
-module.exports = { health, sync, snapshotRanking, syncQuerySchema };
+/** Roda o job de resultados na hora (RF09). Restrita a administradores. */
+async function settle(req, res, next) {
+  try {
+    res.json(await settlementService.settlePending());
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { health, sync, snapshotRanking, settle, syncQuerySchema };

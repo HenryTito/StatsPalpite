@@ -13,6 +13,8 @@ const {
   Player,
 } = require('../models');
 const AppError = require('../utils/AppError');
+const analysisService = require('./analysisService');
+const { predictionBreakdown } = require('./communityService');
 const probabilityService = require('./probabilityService');
 const { getWeatherProvider } = require('../providers');
 
@@ -59,6 +61,32 @@ async function recentForm(teamId, { before = new Date(), limit = FORM_WINDOW } =
     if (scored < conceded) return 'L';
     return 'D';
   });
+}
+
+/** Gols marcados e sofridos nos últimos jogos, base da simulação do RF28. */
+async function goalStats(teamId, { before = new Date(), limit = 10 } = {}) {
+  const matches = await Match.findAll({
+    attributes: ['homeTeamId', 'homeGoals', 'awayGoals'],
+    where: {
+      status: 'finished',
+      kickoffAt: { [Op.lt]: before },
+      [Op.or]: [{ homeTeamId: teamId }, { awayTeamId: teamId }],
+    },
+    order: [['kickoffAt', 'DESC']],
+    limit,
+  });
+
+  return matches.reduce(
+    (stats, match) => {
+      const isHome = match.homeTeamId === teamId;
+      return {
+        played: stats.played + 1,
+        scored: stats.scored + (isHome ? match.homeGoals : match.awayGoals),
+        conceded: stats.conceded + (isHome ? match.awayGoals : match.homeGoals),
+      };
+    },
+    { played: 0, scored: 0, conceded: 0 },
+  );
 }
 
 /**
@@ -122,6 +150,12 @@ async function summarize(match) {
     headToHead: h2h.tally,
   });
 
+  // RF70: só faz sentido depois do apito final, contra a probabilidade pré-jogo.
+  const surprise =
+    match.status === 'finished'
+      ? analysisService.surpriseIndex(probability, match.outcome?.() ?? null)
+      : null;
+
   const syncedAt = match.syncedAt ? new Date(match.syncedAt) : null;
   const staleHours = syncedAt ? (Date.now() - syncedAt.getTime()) / 3600000 : null;
 
@@ -132,10 +166,20 @@ async function summarize(match) {
       ? { id: match.league.id, name: match.league.name, country: match.league.country }
       : null,
     homeTeam: match.homeTeam
-      ? { id: match.homeTeam.id, name: match.homeTeam.name, shortName: match.homeTeam.shortName }
+      ? {
+          id: match.homeTeam.id,
+          name: match.homeTeam.name,
+          shortName: match.homeTeam.shortName,
+          crestUrl: match.homeTeam.logoUrl ?? null,
+        }
       : null,
     awayTeam: match.awayTeam
-      ? { id: match.awayTeam.id, name: match.awayTeam.name, shortName: match.awayTeam.shortName }
+      ? {
+          id: match.awayTeam.id,
+          name: match.awayTeam.name,
+          shortName: match.awayTeam.shortName,
+          crestUrl: match.awayTeam.logoUrl ?? null,
+        }
       : null,
     venue: match.venue
       ? { id: match.venue.id, name: match.venue.name, city: match.venue.city }
@@ -147,6 +191,17 @@ async function summarize(match) {
     round: match.round,
     probability,
     form: { home: homeForm, away: awayForm },
+    /** RF59: forma dos últimos 6 jogos, de 0 a 100. */
+    formIndex: {
+      home: analysisService.formIndex(homeForm),
+      away: analysisService.formIndex(awayForm),
+    },
+    /** RF45: setas das últimas 5 partidas e a direção geral. */
+    trend: { home: analysisService.trend(homeForm), away: analysisService.trend(awayForm) },
+    surprise:
+      surprise === null
+        ? null
+        : { index: surprise, label: analysisService.surpriseLabel(surprise) },
     syncedAt: match.syncedAt,
     /** RF68: avisa que os dados podem estar velhos antes de o usuário palpitar. */
     stale: staleHours !== null && staleHours > STALE_AFTER_HOURS,
@@ -206,6 +261,7 @@ async function getMatchDetail(matchId) {
   if (!match) throw AppError.notFound('Partida não encontrada');
 
   const summary = await summarize(match);
+  const community = (await predictionBreakdown([match.id])).get(match.id) ?? null;
 
   const injuries = await Injury.findAll({
     where: { teamId: { [Op.in]: [match.homeTeamId, match.awayTeamId] } },
@@ -249,6 +305,8 @@ async function getMatchDetail(matchId) {
       reportedAt: injury.reportedAt,
     })),
     weather,
+    /** RF24: como a comunidade palpitou nesta partida. */
+    community,
   };
 }
 
@@ -287,9 +345,11 @@ module.exports = {
   getMatchDetail,
   compareTeams,
   recentForm,
+  goalStats,
   headToHead,
   summarize,
   dayRange,
+  MATCH_INCLUDES,
   FORM_WINDOW,
   STALE_AFTER_HOURS,
 };

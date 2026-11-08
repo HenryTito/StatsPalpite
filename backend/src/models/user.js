@@ -24,6 +24,19 @@ module.exports = (sequelize, DataTypes) => {
     User.hasMany(db.PasswordReset, { foreignKey: 'userId', as: 'passwordResets' });
     User.hasMany(db.Prediction, { foreignKey: 'userId', as: 'predictions' });
     User.hasMany(db.RankingSnapshot, { foreignKey: 'userId', as: 'rankingSnapshots' });
+    User.hasMany(db.RankingChange, { foreignKey: 'userId', as: 'rankingChanges' });
+    User.belongsToMany(db.User, {
+      through: db.Follow,
+      as: 'following',
+      foreignKey: 'followerId',
+      otherKey: 'followeeId',
+    });
+    User.belongsToMany(db.User, {
+      through: db.Follow,
+      as: 'followers',
+      foreignKey: 'followeeId',
+      otherKey: 'followerId',
+    });
   };
 
   /** Nunca serializa o hash de senha em respostas da API. */

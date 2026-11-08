@@ -32,7 +32,11 @@ const STATUS_MAP = {
  * para src/providers/translators como as demais.
  */
 class FootballDataProvider extends FootballProvider {
-  constructor({ apiKey, competitions = ['BSA', 'PL', 'PD', 'CL'], minIntervalMs = MIN_INTERVAL_MS }) {
+  constructor({
+    apiKey,
+    competitions = ['BSA', 'PL', 'PD', 'CL'],
+    minIntervalMs = MIN_INTERVAL_MS,
+  }) {
     super();
     if (!apiKey) throw new Error('FootballDataProvider exige uma API key');
     this.apiKey = apiKey;
@@ -131,6 +135,7 @@ class FootballDataProvider extends FootballProvider {
           logoUrl: team.crest ?? null,
           leagueExternalId: code,
           venueExternalId: null,
+          coachName: team.coach?.name ?? null,
         });
       });
     }

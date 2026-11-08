@@ -2,7 +2,12 @@
 
 const { z } = require('zod');
 
+const eventService = require('../services/eventService');
+const insightService = require('../services/insightService');
+const lineupService = require('../services/lineupService');
 const matchService = require('../services/matchService');
+const socialService = require('../services/socialService');
+const statsService = require('../services/statsService');
 const { isoDate, offset } = require('../utils/validators');
 
 const schemas = {
@@ -16,6 +21,12 @@ const schemas = {
   }),
 
   detail: z.object({ id: z.string().uuid('Identificador de partida inválido') }),
+
+  analysis: z.object({ stake: z.coerce.number().int().min(1).max(10).optional() }),
+
+  lineups: z.object({
+    formation: z.enum(['4-3-3', '4-4-2', '3-5-2', '4-2-3-1', '3-4-3', '5-3-2', '4-5-1']).optional(),
+  }),
 
   compare: z
     .object({
@@ -56,4 +67,61 @@ async function compare(req, res, next) {
   }
 }
 
-module.exports = { schemas, list, detail, compare };
+async function analysis(req, res, next) {
+  try {
+    res.json(await insightService.getMatchAnalysis(req.params.id, req.validatedQuery));
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function timeline(req, res, next) {
+  try {
+    res.json(await eventService.getTimeline(req.params.id));
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function lineups(req, res, next) {
+  try {
+    res.json(await lineupService.getLineups(req.params.id, req.validatedQuery));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** RF60 para os dois times da partida. */
+async function goalIntervals(req, res, next) {
+  try {
+    const detail = await matchService.getMatchDetail(req.params.id);
+    const [home, away] = await Promise.all([
+      statsService.goalsByInterval(detail.homeTeam.id),
+      statsService.goalsByInterval(detail.awayTeam.id),
+    ]);
+    res.json({ matchId: detail.id, home, away });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** RF72: palpites de quem o usuário segue nesta partida. */
+async function followingPredictions(req, res, next) {
+  try {
+    res.json(await socialService.getFollowingPredictionsForMatch(req.user.id, req.params.id));
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = {
+  schemas,
+  list,
+  detail,
+  compare,
+  analysis,
+  timeline,
+  lineups,
+  goalIntervals,
+  followingPredictions,
+};

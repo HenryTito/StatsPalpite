@@ -1,6 +1,6 @@
 'use strict';
 
-const { MATCH_STATUS, INJURY_STATUS } = require('../contracts');
+const { MATCH_STATUS, INJURY_STATUS, EVENT_TYPES } = require('../contracts');
 
 /**
  * Camada anticorrupção da fonte local.
@@ -67,6 +67,7 @@ function toTeam(raw) {
     logoUrl: null,
     leagueExternalId: raw.liga ?? null,
     venueExternalId: raw.estadio ?? null,
+    coachName: raw.tecnico ?? null,
   };
 }
 
@@ -143,6 +144,33 @@ function toInjury(raw) {
   };
 }
 
+/** Vocabulário de eventos da fonte local. */
+const EVENT_TYPE_MAP = {
+  GOL: 'goal',
+  GOL_CONTRA: 'own_goal',
+  GOL_PENALTI: 'penalty_goal',
+  PENALTI_PERDIDO: 'missed_penalty',
+  AMARELO: 'yellow_card',
+  VERMELHO: 'red_card',
+  SUBSTITUICAO: 'substitution',
+};
+
+function toEvent(raw) {
+  const type = EVENT_TYPE_MAP[raw.tipo];
+  if (!EVENT_TYPES.includes(type)) {
+    throw new Error(`Tipo de evento desconhecido vindo da fonte: ${raw.tipo}`);
+  }
+  return {
+    matchExternalId: raw.fixture_id,
+    minute: raw.minuto,
+    extraMinute: raw.acrescimo ?? null,
+    type,
+    side: raw.lado === 'casa' ? 'home' : 'away',
+    playerName: raw.jogador ?? null,
+    relatedPlayerName: raw.relacionado ?? null,
+  };
+}
+
 function toReferee(raw) {
   const averages = raw.medias ?? {};
   return {
@@ -169,4 +197,6 @@ module.exports = {
   toStatistics,
   toInjury,
   toReferee,
+  toEvent,
+  EVENT_TYPE_MAP,
 };
