@@ -1,3 +1,5 @@
+import type { JanelaPalpite } from '../../palpites/domain/janelaPalpite';
+
 /** Situacao de uma partida na listagem. */
 export type StatusPartida = 'agendada' | 'ao-vivo' | 'encerrada';
 
@@ -16,6 +18,8 @@ export type Partida = {
   probabilidade?: { mandante: number; visitante: number };
   /** Indice de confianca do modelo, em pontos percentuais. */
   confianca?: number;
+  /** Se ainda aceita palpite; ausente nos dados de exemplo. */
+  janela?: JanelaPalpite;
 };
 
 export type EstatisticaComparada = {

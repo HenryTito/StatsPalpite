@@ -5,6 +5,7 @@ const { Router } = require('express');
 const authController = require('../controllers/authController');
 const digestController = require('../controllers/digestController');
 const matchController = require('../controllers/matchController');
+const predictionController = require('../controllers/predictionController');
 const rankingController = require('../controllers/rankingController');
 const searchController = require('../controllers/searchController');
 const systemController = require('../controllers/systemController');
@@ -95,6 +96,28 @@ router.get(
 );
 router.get('/venues', searchController.venues);
 router.get('/leagues', searchController.leagues);
+
+// Palpites — RF08, RF11, RF41
+router.post(
+  '/predictions',
+  authenticate,
+  validate({ body: predictionController.schemas.create }),
+  audit('prediction.create'),
+  predictionController.create,
+);
+router.get(
+  '/predictions/me',
+  authenticate,
+  validate({ query: predictionController.schemas.list }),
+  predictionController.list,
+);
+router.post(
+  '/predictions/:id/cancel',
+  authenticate,
+  validate({ params: predictionController.schemas.byId }),
+  audit('prediction.cancel'),
+  predictionController.cancel,
+);
 
 // Ranking — RF10, RF71, RF80
 router.get('/ranking', validate({ query: rankingController.schemas.list }), rankingController.list);

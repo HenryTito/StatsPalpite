@@ -1,5 +1,6 @@
 import type { MatchSummary } from '../../../core/api/types';
 import { formatCountdown } from '../../../core/i18n/formatCountdown';
+import { janelaPalpite } from '../../../modules/palpites/domain/janelaPalpite';
 import type { Partida } from '../../../modules/partidas/domain/Partida';
 
 /**
@@ -9,7 +10,18 @@ import type { Partida } from '../../../modules/partidas/domain/Partida';
 export type PartidaFormatters = {
   t: (key: string, options?: Record<string, unknown>) => string;
   formatTime: (value: string | Date) => string;
+  /** Usado na data das partidas encerradas; sem ele, cai no padrão pt-BR. */
+  formatDate?: (value: string | Date, options?: Intl.DateTimeFormatOptions) => string;
 };
+
+/** "20 de set." em pt-BR, "Sep 20" em inglês. */
+const DATA_CURTA: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short' };
+
+function formatDatePtBr(value: string | Date, options?: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('pt-BR', options).format(
+    typeof value === 'string' ? new Date(value) : value,
+  );
+}
 
 /** Formatação padrão em pt-BR, usada quando a tela não injeta nada. */
 const defaultFormatters: PartidaFormatters = {
@@ -18,6 +30,7 @@ const defaultFormatters: PartidaFormatters = {
     new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(
       typeof value === 'string' ? new Date(value) : value,
     ),
+  formatDate: formatDatePtBr,
 };
 
 /**
@@ -46,6 +59,7 @@ export function toPartida(
         : { mandante: match.score.home, visitante: match.score.away },
     probabilidade: { mandante: match.probability.home, visitante: match.probability.away },
     confianca: match.probability.confidence,
+    janela: janelaPalpite(match),
   };
 }
 
@@ -53,10 +67,16 @@ export function toPartida(
  * Texto do canto superior direito do card.
  *
  * Partida ao vivo mostra o minuto; a que começa em menos de 24 h mostra a
- * contagem regressiva (RF43); as demais, o horário já localizado.
+ * contagem regressiva (RF43); a encerrada, data e hora, porque o filtro de
+ * encerradas mistura dias diferentes; as demais, o horário já localizado.
  */
 function horarioDe(match: MatchSummary, kickoff: Date, formatters: PartidaFormatters): string {
   if (match.status === 'live') return `${match.minute ?? 0}'`;
+
+  if (match.status === 'finished') {
+    const formatDate = formatters.formatDate ?? formatDatePtBr;
+    return `${formatDate(kickoff, DATA_CURTA)} · ${formatters.formatTime(kickoff)}`;
+  }
 
   if (match.status === 'scheduled') {
     const countdown = formatCountdown(kickoff);

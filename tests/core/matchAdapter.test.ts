@@ -30,6 +30,12 @@ describe('toPartida', () => {
     expect(toPartida(buildMatch({ status: 'scheduled' })).status).toBe('agendada');
   });
 
+  it('indica se a partida ainda aceita palpite', () => {
+    expect(toPartida(buildMatch()).janela).toBe('aberta');
+    expect(toPartida(buildMatch({ status: 'live' })).janela).toBe('em-andamento');
+    expect(toPartida(buildMatch({ status: 'finished' })).janela).toBe('encerrada');
+  });
+
   it('mostra o minuto corrente quando a partida está ao vivo', () => {
     const partida = toPartida(buildMatch({ status: 'live', minute: 34 }));
     expect(partida.horario).toBe("34'");
@@ -48,6 +54,25 @@ describe('toPartida', () => {
     );
     expect(partida.horario).not.toMatch(/^em /);
     expect(partida.horario).toMatch(/\d{2}:\d{2}/);
+  });
+
+  it('mostra data e hora na partida encerrada', () => {
+    const partida = toPartida(
+      buildMatch({ status: 'finished', kickoffAt: '2026-09-20T22:30:00Z' }),
+      {
+        t: (key) => key,
+        formatTime: () => '19:30',
+        formatDate: () => '20 de set.',
+      },
+    );
+    expect(partida.horario).toBe('20 de set. · 19:30');
+  });
+
+  it('usa a data em pt-BR quando a tela não injeta o formatador', () => {
+    const partida = toPartida(
+      buildMatch({ status: 'finished', kickoffAt: '2026-09-20T15:00:00Z' }),
+    );
+    expect(partida.horario).toMatch(/^20 de set\.? · \d{2}:\d{2}$/);
   });
 
   it('omite o placar enquanto a partida não começou', () => {

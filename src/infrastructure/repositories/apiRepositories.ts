@@ -5,6 +5,8 @@ import type {
   GlobalSearchResponse,
   MatchDetail,
   MatchSummary,
+  Prediction,
+  PredictionChoice,
   PlayerResult,
   RankingEntry,
   RankingHistory,
@@ -76,6 +78,24 @@ export const matchRepository = {
     api.get<{ leagues: { id: string; name: string; country: string; season: number }[] }>(
       '/leagues',
     ),
+};
+
+export const predictionRepository = {
+  create: (input: {
+    matchId: string;
+    choice: PredictionChoice;
+    stake: number;
+    justification?: string;
+  }) => api.post<Prediction>('/predictions', input, { authenticated: true }),
+
+  mine: (status?: 'pending' | 'settled') =>
+    api.get<{ total: number; predictions: Prediction[] }>('/predictions/me', {
+      query: { status },
+      authenticated: true,
+    }),
+
+  cancel: (id: string) =>
+    api.post<Prediction>(`/predictions/${id}/cancel`, undefined, { authenticated: true }),
 };
 
 export const searchRepository = {

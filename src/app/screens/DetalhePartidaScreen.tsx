@@ -21,6 +21,7 @@ import {
   type ComparisonMetric,
 } from '../../core/ui';
 import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import { sharePredictionCard } from '../../modules/share/sharePrediction';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -86,6 +87,16 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
 
   const title = data ? `${data.homeTeam?.name} x ${data.awayTeam?.name}` : t('common.loading');
 
+  // Enquanto carrega, o botão fica desativado: não dá para saber se a partida
+  // ainda aceita palpite. O countdown força nova renderização no apito inicial.
+  const janela = data ? janelaPalpite(data) : null;
+  const rotuloPalpite =
+    janela === 'encerrada'
+      ? t('matchDetail.predictionsClosed')
+      : janela === 'em-andamento'
+        ? t('matchDetail.predictionsStarted')
+        : t('matchDetail.makePrediction');
+
   return (
     <Screen
       header={
@@ -109,8 +120,13 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
       footer={
         <BottomBar>
           <Button
-            label={t('matchDetail.makePrediction')}
-            onPress={() => navigation.navigate('RegistrarPalpite', { partidaId: matchId })}
+            label={rotuloPalpite}
+            onPress={
+              janela === 'aberta'
+                ? () => navigation.navigate('RegistrarPalpite', { partidaId: matchId })
+                : undefined
+            }
+            disabled={janela !== 'aberta'}
           />
         </BottomBar>
       }

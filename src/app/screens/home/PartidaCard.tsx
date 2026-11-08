@@ -2,13 +2,26 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '../../../core/i18n';
 import { colors, spacing } from '../../../core/theme';
-import { Badge, Card, SplitBar } from '../../../core/ui';
+import { Badge, type BadgeTone, Card, SplitBar } from '../../../core/ui';
+import type { JanelaPalpite } from '../../../modules/palpites/domain/janelaPalpite';
 import type { Partida } from '../../../modules/partidas/domain/Partida';
+
+/** Cor do selo que diz se a partida ainda aceita palpite. */
+const janelaTone: Record<JanelaPalpite, BadgeTone> = {
+  aberta: 'accent',
+  'em-andamento': 'warn',
+  encerrada: 'neutral',
+};
 
 /** Card de partida da Home e da tela offline. */
 export function PartidaCard({ partida, onPress }: { partida: Partida; onPress?: () => void }) {
   const { t } = useI18n();
   const aoVivo = partida.status === 'ao-vivo';
+  // Depois do jogo, o placar interessa mais que a probabilidade de antes dele.
+  const encerrada = partida.status === 'encerrada';
+  const mostraPlacar = aoVivo || encerrada;
+  const golsMandante = partida.placar?.mandante ?? '—';
+  const golsVisitante = partida.placar?.visitante ?? '—';
 
   return (
     <Card onPress={onPress}>
@@ -23,28 +36,34 @@ export function PartidaCard({ partida, onPress }: { partida: Partida; onPress?: 
 
       <View style={styles.teamRow}>
         <Text style={styles.team}>{partida.mandante}</Text>
-        <Text style={aoVivo ? styles.score : styles.probability}>
-          {aoVivo ? partida.placar?.mandante : `${partida.probabilidade?.mandante}%`}
+        <Text style={mostraPlacar ? styles.score : styles.probability}>
+          {mostraPlacar ? golsMandante : `${partida.probabilidade?.mandante}%`}
         </Text>
       </View>
       <View style={styles.teamRowTight}>
         <Text style={styles.team}>{partida.visitante}</Text>
-        <Text style={aoVivo ? styles.score : styles.probability}>
-          {aoVivo ? partida.placar?.visitante : `${partida.probabilidade?.visitante}%`}
+        <Text style={mostraPlacar ? styles.score : styles.probability}>
+          {mostraPlacar ? golsVisitante : `${partida.probabilidade?.visitante}%`}
         </Text>
       </View>
 
-      {partida.confianca !== undefined && partida.probabilidade ? (
-        <>
-          <View style={styles.bar}>
-            <SplitBar
-              left={partida.probabilidade.mandante}
-              right={100 - partida.probabilidade.mandante - partida.probabilidade.visitante}
-            />
-          </View>
-          <Badge label={t('home.confidence', { value: partida.confianca })} style={styles.badge} />
-        </>
+      {!encerrada && partida.confianca !== undefined && partida.probabilidade ? (
+        <View style={styles.bar}>
+          <SplitBar
+            left={partida.probabilidade.mandante}
+            right={100 - partida.probabilidade.mandante - partida.probabilidade.visitante}
+          />
+        </View>
       ) : null}
+
+      <View style={styles.badges}>
+        {partida.janela ? (
+          <Badge label={t(`home.window.${partida.janela}`)} tone={janelaTone[partida.janela]} />
+        ) : null}
+        {!encerrada && partida.confianca !== undefined && partida.probabilidade ? (
+          <Badge label={t('home.confidence', { value: partida.confianca })} tone="neutral" />
+        ) : null}
+      </View>
     </Card>
   );
 }
@@ -58,5 +77,5 @@ const styles = StyleSheet.create({
   probability: { fontSize: 14, fontWeight: '600', color: colors.ink2 },
   score: { fontSize: 14, fontWeight: '600', color: colors.ink },
   bar: { marginTop: spacing.md },
-  badge: { marginTop: 10 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: 10 },
 });

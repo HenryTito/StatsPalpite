@@ -21,7 +21,7 @@ import type { RootStackParamList } from '../navigation/types';
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { t, formatTime } = useI18n();
+  const { t, formatTime, formatDate } = useI18n();
 
   const { filter, clearFilter, activeCount } = useMatchFilter();
 
@@ -168,7 +168,7 @@ export function HomeScreen() {
           {matches.map((match) => (
             <PartidaCard
               key={match.id}
-              partida={toPartida(match, { t, formatTime })}
+              partida={toPartida(match, { t, formatTime, formatDate })}
               onPress={() => abrir(match)}
             />
           ))}

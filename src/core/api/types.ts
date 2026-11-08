@@ -219,3 +219,25 @@ export type RoundBulletin = {
     pointsAwarded: number;
   }[];
 };
+
+export type PredictionChoice = 'home' | 'draw' | 'away';
+
+export type Prediction = {
+  id: string;
+  choice: PredictionChoice;
+  stake: number;
+  justification: string | null;
+  status: 'pending' | 'won' | 'lost' | 'cancelled';
+  pointsAwarded: number | null;
+  settledAt: string | null;
+  createdAt: string;
+  match: {
+    id: string;
+    league: string | null;
+    homeTeam: string | null;
+    awayTeam: string | null;
+    kickoffAt: string;
+    status: MatchSummary['status'];
+    score: { home: number | null; away: number | null };
+  } | null;
+};
