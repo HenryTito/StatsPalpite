@@ -637,3 +637,45 @@ describe('dica do dia (RF42)', () => {
     }
   }, 60000);
 });
+
+describe('sincronização com fallback (RNF11)', () => {
+  const { IngestionEngine } = require('../../src/providers');
+  const { League } = require('../../src/models');
+
+  const fora = {
+    name: 'football-data',
+    fetchLeagues: () => Promise.reject(new Error('timeout de 8000ms')),
+  };
+
+  /** Fonte secundária com um catálogo próprio, de identificadores diferentes. */
+  const outraFonte = {
+    name: 'outra',
+    fetchLeagues: async () => [
+      {
+        externalId: 'X-1',
+        name: 'Liga de Outra Fonte',
+        country: 'Lugar',
+        season: 2026,
+        logoUrl: null,
+      },
+    ],
+    fetchVenues: async () => [],
+    fetchTeams: async () => [],
+    fetchPlayers: async () => [],
+    fetchReferees: async () => [],
+    fetchMatches: async () => [],
+    fetchInjuries: async () => [],
+    fetchStatistics: async () => [],
+    fetchEvents: async () => [],
+  };
+
+  it('não grava o catálogo da secundária por cima do catálogo de outra fonte', async () => {
+    const antes = await League.count();
+    const engine = new IngestionEngine({ primary: fora, secondary: outraFonte });
+
+    await expect(ingestionService.syncAll({ engine })).rejects.toMatchObject({
+      code: 'SYNC_SOURCE_MISMATCH',
+    });
+    expect(await League.count()).toBe(antes);
+  });
+});

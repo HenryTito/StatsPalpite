@@ -1,6 +1,7 @@
 'use strict';
 
 const logger = require('../config/logger');
+const AppError = require('../utils/AppError');
 const {
   sequelize,
   League,
@@ -222,6 +223,37 @@ async function replaceEvents(dtos, { matches }, transaction) {
 }
 
 /**
+ * Recusa gravar um catálogo de fallback por cima do catálogo de outra fonte.
+ *
+ * O fallback do RNF11 serve para o app não ficar sem dado. Mas, numa
+ * sincronização, cada fonte usa os próprios identificadores: se a primária
+ * (Football-Data) cai por um timeout e a secundária (local) responde, gravar
+ * o lote local cria um segundo catálogo inteiro — ligas, times e partidas
+ * fictícias — ao lado do real, e a Home passa a misturar os dois.
+ *
+ * Foi o que aconteceu na Sprint 2, num timeout de 8 s. A regra agora: lote de
+ * fallback só entra num banco vazio ou num banco que já é dessa mesma fonte.
+ * Caso contrário, a sincronização é adiada e o catálogo atual fica intacto.
+ */
+async function assertSameCatalog(catalog, engine) {
+  if (!engine.primary || catalog.source === engine.primary.name) return;
+
+  const incoming = new Set(catalog.leagues.map((league) => league.externalId));
+  const existing = await League.findAll({ attributes: ['externalId'] });
+  const foreign = existing.filter((league) => !incoming.has(league.externalId));
+  if (!foreign.length) return;
+
+  throw new AppError(
+    'A fonte primária não respondeu, e a secundária tem outro catálogo; sincronização adiada',
+    503,
+    {
+      code: 'SYNC_SOURCE_MISMATCH',
+      details: { primary: engine.primary.name, answeredBy: catalog.source },
+    },
+  );
+}
+
+/**
  * Sincronização completa. Tudo numa transação: um erro no meio não deixa o
  * banco com metade do catálogo novo e metade do antigo.
  *
@@ -244,6 +276,8 @@ async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
     statistics: statisticDtos,
     events: eventDtos = [],
   } = catalog;
+
+  await assertSameCatalog(catalog, engine);
 
   const summary = await sequelize.transaction(async (transaction) => {
     const leagues = indexBy(await upsertLeagues(leagueDtos, transaction));
