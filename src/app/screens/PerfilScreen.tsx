@@ -1,3 +1,5 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAsync } from '../../core/hooks/useAsync';
@@ -11,13 +13,28 @@ import {
   Screen,
   SectionTitle,
   StatTile,
+  type IconName,
 } from '../../core/ui';
 import { rankingRepository } from '../../infrastructure/repositories/apiRepositories';
 import { useSession } from '../../modules/auth/SessionContext';
+import type { RootStackParamList } from '../navigation/types';
+
+type ProfileLink = {
+  icon: IconName;
+  label: string;
+  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking';
+};
 
 export function PerfilScreen() {
   const { t, locale, setLocale, formatNumber } = useI18n();
   const { user, signOut } = useSession();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const links: ProfileLink[] = [
+    { icon: 'chart', label: t('profileLinks.stats'), route: 'Estatisticas' },
+    { icon: 'users', label: t('profileLinks.findPeople'), route: 'BuscarUsuarios' },
+    { icon: 'list', label: t('profileLinks.history'), route: 'HistoricoRanking' },
+  ];
 
   const { data, loading, error, reload } = useAsync(
     async () =>
@@ -107,6 +124,21 @@ export function PerfilScreen() {
           ) : null}
         </View>
 
+        <View style={styles.links}>
+          {links.map((link, index) => (
+            <Pressable
+              key={link.route}
+              onPress={() => navigation.navigate(link.route)}
+              accessibilityRole="button"
+              style={[styles.link, index < links.length - 1 && styles.linkDivider]}
+            >
+              <Icon name={link.icon} size={20} color={colors.acc} />
+              <Text style={styles.linkLabel}>{link.label}</Text>
+              <Icon name="chevron-right" size={18} color={colors.ink3} />
+            </Pressable>
+          ))}
+        </View>
+
         <SectionTitle style={styles.section}>{t('settings.language')}</SectionTitle>
         <View style={styles.languages}>
           {SUPPORTED_LOCALES.map((item: Locale) => (
@@ -161,6 +193,10 @@ const styles = StyleSheet.create({
   section: { marginTop: 6 },
   chartCard: { backgroundColor: colors.sur2, borderRadius: radius.lg, padding: spacing.md },
   change: { fontSize: 12, fontWeight: '600', marginTop: spacing.sm },
+  links: { backgroundColor: colors.sur2, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+  link: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, height: 50 },
+  linkDivider: { borderBottomWidth: 1, borderBottomColor: colors.bd },
+  linkLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink },
   languages: { flexDirection: 'row', gap: spacing.sm },
   language: {
     flex: 1,

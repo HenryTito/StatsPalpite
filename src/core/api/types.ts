@@ -382,7 +382,12 @@ export type MatchEvent = {
 };
 
 type SideSummary = {
-  goals: { minute: number; extraMinute: number | null; player: string | null; type: MatchEventType }[];
+  goals: {
+    minute: number;
+    extraMinute: number | null;
+    player: string | null;
+    type: MatchEventType;
+  }[];
   yellowCards: number;
   redCards: number;
   substitutions: number;
