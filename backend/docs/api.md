@@ -125,6 +125,107 @@ de confrontos anteriores.
 
 ---
 
+### `GET /matches/:id/analysis?stake=` — RF18, RF28, RF83
+
+Confiança dos três resultados com os cinco fatores, simulação Monte Carlo de
+1.000 iterações (com semente: a mesma partida simula igual) e custo-benefício
+para a aposta informada (padrão 5). `scoreGrid` traz a probabilidade simulada
+de cada placar de 0 x 0 a 4 x 4.
+
+### `GET /matches/:id/timeline` — RF22, RF81
+
+Eventos em ordem de relógio, cada gol com o placar parcial, o resumo da
+partida (`summary`) e `pollAfterSeconds`: quando o app deve consultar de
+novo. `null` encerra o polling. Para partida ao vivo, consulta a fonte antes
+de responder.
+
+### `GET /matches/:id/lineups?formation=` — escalação provável
+
+Onze de cada lado, na ordem goleiro, defesa da esquerda para a direita,
+meio e ataque. Formações aceitas: 4-3-3 (padrão), 4-4-2, 3-5-2, 4-2-3-1,
+3-4-3, 5-3-2, 4-5-1. `source` é sempre `probable`: a escalação é montada do
+elenco sem os lesionados e suspensos, porque a fonte gratuita não publica a
+oficial.
+
+### `GET /matches/:id/goal-intervals` — RF60
+
+Gols marcados e sofridos por faixa de 15 minutos nos últimos 10 jogos de cada
+time. `matchesWithEvents` conta só os jogos cujos eventos explicam o placar
+inteiro; com 0, a fonte não informa minuto de gol.
+
+### `GET /matches/:id/following-predictions` — RF72 · autenticado
+
+Palpites de quem o usuário segue nesta partida.
+
+O detalhe `GET /matches/:id` passou a trazer também `formIndex` (RF59),
+`trend` (RF45), `surprise` (RF70, só encerradas), `community` (RF24) e o
+escudo de cada time em `crestUrl`.
+
+## Palpites
+
+### `POST /predictions` — RF08, RF30, RF47 · autenticado
+
+```json
+{
+  "matchId": "uuid",
+  "choice": "home",
+  "stake": 5,
+  "predictedScore": { "home": 2, "away": 1 },
+  "justification": "Mandante invicto em casa."
+}
+```
+
+`predictedScore` é opcional e precisa concordar com `choice`. Códigos de
+recusa: `STAKE_OUT_OF_RANGE`, `SCORE_CONTRADICTS_CHOICE`, `MATCH_STARTED`,
+`MATCH_CLOSED`, `ALREADY_PREDICTED` (409), `DAILY_BUDGET_EXCEEDED`.
+
+### `POST /predictions/batch` — RF35 · autenticado
+
+`{ "items": [ ...até 10 palpites no formato acima ] }`. Tudo ou nada: uma
+partida fechada, repetida ou um estouro de orçamento recusa o lote inteiro.
+
+### `GET /predictions/me?status=pending|settled` — RF11 · autenticado
+### `POST /predictions/:id/cancel` — RF41 · autenticado
+### `GET /predictions/budget` — RF47 · autenticado
+
+`{ limit: 30, used, remaining, resetsAt }`. Cancelar devolve a aposta.
+
+### `GET /predictions/:id/replay` — RF55 · autenticado
+
+`then` é o retrato gravado no momento do palpite; `now`, o estado atual e o
+resultado. `NO_SNAPSHOT` (404) para palpites anteriores ao replay.
+
+### `GET /predictions/highlight` — RF46
+
+O acerto mais curtido dos últimos 7 dias.
+
+### `POST|DELETE /predictions/:id/like` — RF46 · autenticado
+### `POST /predictions/:id/reactions` — RF65 · autenticado
+
+`{ "emoji": "🔥" }`. Aceitos: 🔥 👏 😂 😮 😢. Mandar o mesmo de novo desfaz.
+
+## Social
+
+### `GET /users/search?q=` — autenticado
+### `GET /users/:id` — autenticado
+### `POST|DELETE /users/:id/follow` — RF13 · autenticado
+### `GET /feed?before=&limit=` — RF13 · autenticado
+
+Palpites recentes de quem o usuário segue, montados por consulta (sem
+fan-out), com curtidas e reações.
+
+## Estatísticas
+
+### `GET /stats/me/performance?days=7` — RF12 · autenticado
+### `GET /stats/me/accuracy` — RF39 · autenticado
+### `GET /stats/me/forecast` — RF74 · autenticado
+### `GET /stats/community` — RF66
+### `GET /stats/leagues/compare?a=&b=` — RF63
+### `GET /tips/today` — RF42
+
+A dica do dia vem de uma rede brain.js treinada com as partidas encerradas;
+`model` descreve a rede e as limitações.
+
 ## Busca
 
 ### `GET /search?q=&limit=&types=` — RF27
@@ -154,6 +255,11 @@ data de criação da conta, o que mantém a ordem estável entre páginas.
 ### `GET /ranking/me` — RF80
 
 Autenticado. Posição, pontos, `pointsToClimb` e `leaderPoints`.
+
+### `GET /ranking/me/changes?limit=` — RF84
+
+Cada mudança de posição causada por uma apuração, com `delta` positivo para
+quem subiu.
 
 ### `GET /ranking/me/history?days=` — RF71
 
@@ -189,6 +295,11 @@ estão fora.
 ### `POST /admin/sync?days=` — admin
 
 Dispara a sincronização com a fonte externa.
+
+### `POST /admin/settle` — admin, RF09
+
+Roda o job de resultados na hora. Ele também roda sozinho a cada
+`SETTLE_INTERVAL_MINUTES`, e depois de cada sincronização.
 
 ### `POST /admin/ranking/snapshot` — admin
 

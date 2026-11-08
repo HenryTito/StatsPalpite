@@ -23,8 +23,10 @@ const { Match, League, Team } = require('../models');
 const TRAINING_LIMIT = 400;
 const FORM_WINDOW = 6;
 const GOALS_WINDOW = 10;
-/** Partidas futuras consideradas para a dica, em horas. */
+/** Janela da rodada considerada para a dica, em horas, a partir do próximo jogo. */
 const HORIZON_HOURS = 48;
+/** Quão longe procurar o próximo jogo. Cobre a pausa de uma Data FIFA. */
+const LOOKAHEAD_DAYS = 14;
 
 const POINTS = { W: 3, D: 1, L: 0 };
 
@@ -144,12 +146,26 @@ function resetModel() {
 }
 
 /**
- * A dica: entre as partidas das próximas 48 horas que ainda aceitam palpite,
- * a que a rede aponta com mais convicção.
+ * A dica: entre as partidas da próxima rodada que ainda aceitam palpite, a
+ * que a rede aponta com mais convicção.
+ *
+ * "Próxima rodada" são as 48 horas a partir do próximo jogo, e não a partir de
+ * agora: numa Data FIFA o calendário para por uma semana, e uma janela fixa
+ * de 48 horas deixaria a dica vazia exatamente quando o usuário mais procura
+ * o que palpitar.
  */
 async function getTipOfTheDay({ now = new Date() } = {}) {
   const model = await getModel();
-  const until = new Date(now.getTime() + HORIZON_HOURS * 3600000);
+  const next = await Match.findOne({
+    attributes: ['kickoffAt'],
+    where: {
+      status: 'scheduled',
+      kickoffAt: { [Op.gt]: now, [Op.lte]: new Date(now.getTime() + LOOKAHEAD_DAYS * 86400000) },
+    },
+    order: [['kickoffAt', 'ASC']],
+  });
+  const from = next ? new Date(next.kickoffAt) : now;
+  const until = new Date(from.getTime() + HORIZON_HOURS * 3600000);
   const upcoming = await Match.findAll({
     where: { status: 'scheduled', kickoffAt: { [Op.gt]: now, [Op.lte]: until } },
     include: [

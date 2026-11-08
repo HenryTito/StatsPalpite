@@ -19,6 +19,12 @@ por serviço nenhum.
 | Palpite ganho credita acima de zero | RF09 | mesmo CHECK |
 | Palpite pendente não tem pontos nem data de apuração | RF09 | mesmo CHECK |
 | Placar palpitado não é negativo | — | `CHECK predictions_predicted_goals_non_negative` |
+| Placar palpitado concorda com o vencedor | RF09 | `CHECK predictions_score_matches_choice` |
+| Placar palpitado vem em par | RF09 | `CHECK predictions_score_pair` |
+| Orçamento diário de 30 pontos | RF47 | serviço, com a linha do usuário travada (`FOR UPDATE`) |
+| Palpite múltiplo com até 10 partidas, tudo ou nada | RF35 | serviço, numa transação |
+| Reação só com os 5 emojis permitidos | RF65 | `CHECK prediction_reactions_allowed` |
+| Ninguém segue a si mesmo | RF13 | `CHECK follows_not_self` |
 
 **Por que o gatilho confere duas coisas.** O horário de início sozinho não
 basta: uma partida marcada como ao vivo pela fonte, com horário ainda no
@@ -67,17 +73,21 @@ a apuração da Sprint 2 fará a cada partida encerrada.
 | Link de redefinição vale 15 minutos | RF02 | serviço, com `expiresAt` conferido na troca |
 | Link de redefinição serve uma vez só | RF02 | `usedAt` marcado na troca |
 
-## O que fica para a Sprint 2
+## Apuração (Sprint 2)
 
-Estas regras estão no documento de requisitos mas pertencem a requisitos da
-próxima sprint. Ficam registradas aqui para não se perderem:
+| Regra | Requisito | Onde é garantida |
+|---|---|---|
+| Vencedor certo paga 2x a aposta | RF09 | `settlementService.scorePrediction` |
+| Placar exato paga 5x, sem somar os 2x | RF09 | mesma função, com teste |
+| Apurar duas vezes não credita duas vezes | RF09 | só palpites `pending`, linhas travadas na transação |
+| Partida cancelada cancela os palpites | — | `settleMatch` |
+| Mudança de posição fica registrada, inclusive de quem foi ultrapassado | RF84 | `ranking_changes`, gravada na mesma transação |
 
-- **Orçamento diário de pontos (RF47).** O teto por dia depende de uma soma
-  agregada por usuário e por data, que um `CHECK` não expressa. Vai no serviço
-  de registro de palpite, com teste. O seed respeita o teto — nenhum usuário
-  passa de 30 pontos em um dia.
-- **Pontuação por placar exato paga 5x (RF09).** O seed implementa o acerto
-  do vencedor, que paga 2x. A apuração completa entra junto com o cálculo
-  automático ao fim da partida.
-- **Cancelamento com confirmação em duas etapas (RF41).** A janela de tempo já
-  é garantida pelo gatilho; falta o fluxo na interface.
+**Por que o orçamento trava a linha do usuário.** O teto é uma soma por dia,
+que um `CHECK` não expressa. Sem trava, dois palpites simultâneos de 20
+pontos leem "gasto 0" ao mesmo tempo e passam juntos por um teto de 30. O
+teste dispara os dois em paralelo e confere que a soma não passa de 30.
+
+**Por que 5x e não 7x.** O documento fala em "2x vencedor, 5x placar exato"
+como faixas. Somar faria o palpite com placar valer sempre mais do que o
+próprio multiplicador anunciado na tela.
