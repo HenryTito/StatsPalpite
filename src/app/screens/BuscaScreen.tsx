@@ -78,6 +78,12 @@ export function BuscaScreen({ navigation }: Props) {
    */
   const abrirResultado = (tipo: string, id: string, nome: string) => {
     if (tipo === 'venue') navigation.navigate('MapaEstadios');
+    // Jogador abre a aba Jogadores com o nome dele, onde aparecem time e
+    // números da temporada. Antes o toque não fazia nada (Sprint 1).
+    if (tipo === 'player') {
+      setTermo(nome);
+      setAba('players');
+    }
     if (tipo === 'team' || tipo === 'league') {
       applyFilter({
         ...EMPTY_FILTER,

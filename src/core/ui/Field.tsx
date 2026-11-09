@@ -9,6 +9,8 @@ type Props = {
   placeholder?: string;
   onChangeText?: (text: string) => void;
   secureTextEntry?: boolean;
+  /** Abre o teclado ao montar, para telas de busca. */
+  autoFocus?: boolean;
   keyboardType?: 'default' | 'email-address' | 'numeric';
   autoCapitalize?: 'none' | 'sentences';
   /** Adorno a direita do campo (icone, indicador de validacao). */
@@ -26,6 +28,7 @@ export function Field({
   placeholder,
   onChangeText,
   secureTextEntry,
+  autoFocus,
   keyboardType = 'default',
   autoCapitalize = 'none',
   right,
@@ -38,6 +41,7 @@ export function Field({
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <View style={[styles.box, multiline && styles.boxMultiline, !!error && styles.boxError]}>
         <TextInput
+          autoFocus={autoFocus}
           style={[styles.input, multiline && styles.inputMultiline]}
           value={value}
           placeholder={placeholder}

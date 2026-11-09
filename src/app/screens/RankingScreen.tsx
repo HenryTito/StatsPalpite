@@ -167,7 +167,20 @@ export function RankingScreen() {
           renderItem={({ item }) => {
             const self = item.userId === user?.id;
             return (
-              <View style={[styles.row, self && styles.rowSelf]}>
+              // Tocar em alguém do ranking abre o perfil; a própria linha não faz nada.
+              <Pressable
+                onPress={
+                  self
+                    ? undefined
+                    : () => navigation.navigate('PerfilUsuario', { usuarioId: item.userId })
+                }
+                accessibilityRole={self ? undefined : 'button'}
+                style={({ pressed }) => [
+                  styles.row,
+                  self && styles.rowSelf,
+                  pressed && !self && styles.rowPressed,
+                ]}
+              >
                 <Text style={[styles.position, item.position === 1 && styles.positionLeader]}>
                   {item.position}
                 </Text>
@@ -181,7 +194,7 @@ export function RankingScreen() {
                   {self ? ` · ${t('ranking.you')}` : ''}
                 </Text>
                 <Text style={styles.points}>{formatNumber(item.points)}</Text>
-              </View>
+              </Pressable>
             );
           }}
           onEndReached={loadMore}
@@ -227,6 +240,7 @@ function RankingLink({
 }
 
 const styles = StyleSheet.create({
+  rowPressed: { opacity: 0.7 },
   content: { padding: 0, gap: 0 },
   list: { paddingBottom: spacing.xxxl },
   highlight: {

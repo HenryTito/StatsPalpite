@@ -133,6 +133,15 @@ parou quando o jogo encerrou. A partida foi restaurada em seguida.
 | 11 | "Replay" não dizia o que era | Sprint 2 | "Rever análise" / "Antes × depois do palpite" |
 | 12 | Nome da partida em Meus palpites parecia clicável e não era | Sprint 2 | abre o detalhe |
 | 13 | Percentual com ponto numa linha e vírgula na outra | Sprint 2 | formatação do idioma |
+| 14 | **Toques indo para a tela de baixo**: o detalhe aparecia, mas os cliques caíam na Home (aba Escalação "não clicava", partida errada abrindo) | **Sprint 1** (React Navigation 6 com react-native-screens 4 na Nova Arquitetura) | React Navigation 7, verificado com roteiro repetido 8 vezes |
+| 15 | Jogador nos resultados da busca não fazia nada ao toque | **Sprint 1** | abre a aba Jogadores com time e números |
+| 16 | Linhas do ranking pareciam clicáveis e não eram | Sprint 2 | abrem o perfil público |
+| 17 | Busca de pessoas não abria com o teclado | Sprint 2 | foco automático |
+
+Depois da troca de versão, um rastreador automático passou por 20 telas:
+tocou em cada elemento clicável e comparou a árvore de acessibilidade e os
+pixels da tela antes e depois. Os únicos toques sem efeito foram em opções
+que já estavam selecionadas, o que é esperado.
 
 Escudos dos times (Football-Data) passaram a aparecer nos cards da Home e no
 cabeçalho do detalhe da partida, além da escalação e da dica do dia.

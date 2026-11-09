@@ -74,6 +74,7 @@ export function BuscarUsuariosScreen({ navigation }: Props) {
       }
     >
       <Field
+        autoFocus
         value={query}
         onChangeText={setQuery}
         placeholder={t('social.search.placeholder')}
