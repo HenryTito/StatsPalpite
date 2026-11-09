@@ -49,6 +49,8 @@ export function toPartida(
     liga: match.league?.name ?? '—',
     mandante: match.homeTeam?.name ?? '—',
     visitante: match.awayTeam?.name ?? '—',
+    escudoMandante: match.homeTeam?.crestUrl ?? null,
+    escudoVisitante: match.awayTeam?.crestUrl ?? null,
     status:
       match.status === 'live' ? 'ao-vivo' : match.status === 'finished' ? 'encerrada' : 'agendada',
     horario: horarioDe(match, kickoff, formatters),

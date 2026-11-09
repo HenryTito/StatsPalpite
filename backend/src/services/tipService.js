@@ -4,6 +4,7 @@ const brain = require('brain.js');
 const { Op } = require('sequelize');
 
 const logger = require('../config/logger');
+const { createRandom } = require('./analysisService');
 const { Match, League, Team } = require('../models');
 
 /**
@@ -29,6 +30,27 @@ const HORIZON_HOURS = 48;
 const LOOKAHEAD_DAYS = 14;
 
 const POINTS = { W: 3, D: 1, L: 0 };
+
+/** Semente dos pesos iniciais da rede. */
+const TRAINING_SEED = 42;
+
+/**
+ * Roda `fn` com Math.random trocado por um gerador com semente.
+ *
+ * O brain.js sorteia os pesos iniciais com Math.random, sem opção de semente.
+ * Sem isto, cada reinício da API treinava uma rede diferente, e a mesma
+ * partida aparecia com 58% de confiança numa hora e 96% na outra — o que
+ * qualquer usuário lê como chute, não como modelo.
+ */
+function withSeededRandom(seed, fn) {
+  const original = Math.random;
+  Math.random = createRandom(seed);
+  try {
+    return fn();
+  } finally {
+    Math.random = original;
+  }
+}
 
 /** Modelo treinado, guardado por dia: treinar a cada requisição seria desperdício. */
 let cached = null;
@@ -114,7 +136,9 @@ async function train() {
   const data = samples.slice(-TRAINING_LIMIT);
   const network = new brain.NeuralNetwork({ hiddenLayers: [6], activation: 'sigmoid' });
   const stats = data.length
-    ? network.train(data, { iterations: 1500, errorThresh: 0.01, learningRate: 0.3 })
+    ? withSeededRandom(TRAINING_SEED, () =>
+        network.train(data, { iterations: 1500, errorThresh: 0.01, learningRate: 0.3 }),
+      )
     : { error: null, iterations: 0 };
 
   return {

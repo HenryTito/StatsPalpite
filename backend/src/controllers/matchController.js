@@ -16,6 +16,8 @@ const schemas = {
     leagueId: z.string().uuid().optional(),
     teamId: z.string().uuid().optional(),
     status: z.enum(['scheduled', 'live', 'finished', 'postponed', 'cancelled']).optional(),
+    /** Fuso do aparelho, como Date#getTimezoneOffset (Brasília = 180). */
+    tzOffset: z.coerce.number().int().min(-840).max(840).optional(),
     limit: z.coerce.number().int().positive().max(100).optional(),
     offset: offset.optional(),
   }),

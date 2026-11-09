@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '../../../core/i18n';
 import { colors, spacing } from '../../../core/theme';
 import { Badge, type BadgeTone, Card, SplitBar } from '../../../core/ui';
 import type { JanelaPalpite } from '../../../modules/palpites/domain/janelaPalpite';
 import type { Partida } from '../../../modules/partidas/domain/Partida';
+import { escudoDesenhavel } from '../../../modules/partidas/domain/escalacao';
 
 /** Cor do selo que diz se a partida ainda aceita palpite. */
 const janelaTone: Record<JanelaPalpite, BadgeTone> = {
@@ -12,6 +13,12 @@ const janelaTone: Record<JanelaPalpite, BadgeTone> = {
   'em-andamento': 'warn',
   encerrada: 'neutral',
 };
+
+/** Escudo pequeno ao lado do nome; some quando a fonte não tem ou manda SVG. */
+function Escudo({ url }: { url?: string | null }) {
+  if (!escudoDesenhavel(url)) return <View style={styles.crestSpace} />;
+  return <Image source={{ uri: url }} style={styles.crest} resizeMode="contain" />;
+}
 
 /** Card de partida da Home e da tela offline. */
 export function PartidaCard({ partida, onPress }: { partida: Partida; onPress?: () => void }) {
@@ -35,13 +42,19 @@ export function PartidaCard({ partida, onPress }: { partida: Partida; onPress?: 
       </View>
 
       <View style={styles.teamRow}>
-        <Text style={styles.team}>{partida.mandante}</Text>
+        <View style={styles.teamName}>
+          <Escudo url={partida.escudoMandante} />
+          <Text style={styles.team}>{partida.mandante}</Text>
+        </View>
         <Text style={mostraPlacar ? styles.score : styles.probability}>
           {mostraPlacar ? golsMandante : `${partida.probabilidade?.mandante}%`}
         </Text>
       </View>
       <View style={styles.teamRowTight}>
-        <Text style={styles.team}>{partida.visitante}</Text>
+        <View style={styles.teamName}>
+          <Escudo url={partida.escudoVisitante} />
+          <Text style={styles.team}>{partida.visitante}</Text>
+        </View>
         <Text style={mostraPlacar ? styles.score : styles.probability}>
           {mostraPlacar ? golsVisitante : `${partida.probabilidade?.visitante}%`}
         </Text>
@@ -71,8 +84,21 @@ export function PartidaCard({ partida, onPress }: { partida: Partida; onPress?: 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   meta: { fontSize: 12, color: colors.ink3 },
-  teamRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  teamRowTight: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  teamRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  teamRowTight: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  teamName: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  crest: { width: 22, height: 22 },
+  crestSpace: { width: 0, height: 22 },
   team: { fontSize: 14, fontWeight: '600', color: colors.ink },
   probability: { fontSize: 14, fontWeight: '600', color: colors.ink2 },
   score: { fontSize: 14, fontWeight: '600', color: colors.ink },

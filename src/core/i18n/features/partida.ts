@@ -103,6 +103,9 @@ export const partidaStrings = {
       note: 'Sugestão de uma rede neural pequena, treinada com {{count}} jogos. É um palpite, não uma garantia.',
     },
     home: {
+      noMatchesToday: 'Nenhum jogo hoje',
+      upcomingHint: 'Próximos jogos marcados:',
+      updatedAt: 'Atualizado às {{time}}',
       multiple: 'Palpite múltiplo',
       multipleHint: 'Até 10 partidas de uma vez',
     },
@@ -206,6 +209,9 @@ export const partidaStrings = {
       note: 'Suggested by a small neural network trained on {{count}} games. A pick, not a guarantee.',
     },
     home: {
+      noMatchesToday: 'No matches today',
+      upcomingHint: 'Next scheduled matches:',
+      updatedAt: 'Updated at {{time}}',
       multiple: 'Multiple pick',
       multipleHint: 'Up to 10 matches at once',
     },

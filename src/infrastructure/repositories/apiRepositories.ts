@@ -81,8 +81,19 @@ export const authRepository = {
 };
 
 export const matchRepository = {
-  list: (query: { date?: string; leagueId?: string; teamId?: string; status?: string } = {}) =>
-    api.get<{ total: number; date: string; matches: MatchSummary[] }>('/matches', { query }),
+  list: (
+    query: {
+      date?: string;
+      leagueId?: string;
+      teamId?: string;
+      status?: string;
+      limit?: number;
+    } = {},
+  ) =>
+    api.get<{ total: number; date: string | null; matches: MatchSummary[] }>('/matches', {
+      // O "hoje" do servidor passa a ser o dia do aparelho, não o dia UTC.
+      query: { ...query, tzOffset: new Date().getTimezoneOffset() },
+    }),
 
   detail: (id: string) => api.get<MatchDetail>(`/matches/${id}`),
 

@@ -374,3 +374,27 @@ describe('jogo sem eventos publicados', () => {
     expect(summary.complete).toBe(false);
   });
 });
+
+describe('dia no fuso do aparelho', () => {
+  const { localDayRange } = require('../../src/services/matchService');
+
+  it('às 22h em Brasília, "hoje" ainda é o dia local, não o UTC', () => {
+    // 01:00 UTC do dia 9 = 22:00 do dia 8 em Brasília.
+    const now = new Date('2026-11-09T01:00:00Z');
+    const { start, end, day } = localDayRange(null, 180, now);
+    expect(day).toBe('2026-11-08');
+    expect(start.toISOString()).toBe('2026-11-08T03:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-11-09T03:00:00.000Z');
+  });
+
+  it('sem fuso, continua o dia UTC', () => {
+    const { day, start } = localDayRange(null, 0, new Date('2026-11-09T01:00:00Z'));
+    expect(day).toBe('2026-11-09');
+    expect(start.toISOString()).toBe('2026-11-09T00:00:00.000Z');
+  });
+
+  it('data pedida é lida no calendário local', () => {
+    const { start } = localDayRange('2026-11-14', 180);
+    expect(start.toISOString()).toBe('2026-11-14T03:00:00.000Z');
+  });
+});

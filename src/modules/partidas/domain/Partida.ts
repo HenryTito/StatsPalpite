@@ -8,6 +8,9 @@ export type Partida = {
   liga: string;
   mandante: string;
   visitante: string;
+  /** Escudos vindos da fonte; ausentes nos dados de exemplo. */
+  escudoMandante?: string | null;
+  escudoVisitante?: string | null;
   status: StatusPartida;
   /** Horario formatado para exibicao ("16:00", "em 2h 14min"). */
   horario: string;

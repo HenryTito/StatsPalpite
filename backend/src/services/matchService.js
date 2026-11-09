@@ -41,6 +41,25 @@ function dayRange(date = new Date()) {
   return { start, end };
 }
 
+/**
+ * Intervalo do dia no fuso de quem pergunta.
+ *
+ * `tzOffset` segue a convenção de Date#getTimezoneOffset: minutos que faltam
+ * para chegar ao UTC (Brasília é 180). Sem ele, o dia era sempre o UTC, e às
+ * 21h em Brasília a Home passava a mostrar os jogos de amanhã.
+ *
+ * @param {string|null} isoDate  AAAA-MM-DD já no calendário local, ou null para hoje
+ * @param {number} tzOffset
+ */
+function localDayRange(isoDate = null, tzOffset = 0, now = new Date()) {
+  // "Hoje" no fuso local: desloca o instante atual e lê a data em UTC.
+  const day = isoDate ?? new Date(now.getTime() - tzOffset * 60000).toISOString().slice(0, 10);
+  const start = new Date(`${day}T00:00:00Z`);
+  start.setUTCMinutes(start.getUTCMinutes() + tzOffset);
+  const end = new Date(start.getTime() + 86400000);
+  return { start, end, day };
+}
+
 /** Últimos resultados de um time, do mais recente para o mais antigo. */
 async function recentForm(teamId, { before = new Date(), limit = FORM_WINDOW } = {}) {
   const matches = await Match.findAll({
@@ -221,13 +240,23 @@ async function summarize(match) {
  * quase sempre: um time joga uma ou duas vezes por semana, e quem busca
  * "Corinthians" quer os jogos do Corinthians, não "os de hoje, se houver".
  */
-async function listMatches({ date, leagueId, teamId, status, limit = 50, offset = 0 } = {}) {
+async function listMatches({
+  date,
+  leagueId,
+  teamId,
+  status,
+  tzOffset = 0,
+  limit = 50,
+  offset = 0,
+} = {}) {
   const hasOtherFilter = Boolean(leagueId || teamId || status);
   const where = {};
+  let day = null;
 
   if (date || !hasOtherFilter) {
-    const { start, end } = dayRange(date ? new Date(date) : new Date());
-    where.kickoffAt = { [Op.gte]: start, [Op.lt]: end };
+    const range = localDayRange(date ?? null, tzOffset);
+    where.kickoffAt = { [Op.gte]: range.start, [Op.lt]: range.end };
+    day = range.day;
   }
 
   if (leagueId) where.leagueId = leagueId;
@@ -247,7 +276,7 @@ async function listMatches({ date, leagueId, teamId, status, limit = 50, offset 
   return {
     total: count,
     // Sem recorte de dia, não há uma data que descreva a lista.
-    date: where.kickoffAt ? where.kickoffAt[Op.gte].toISOString().slice(0, 10) : null,
+    date: day,
     matches,
   };
 }
@@ -349,6 +378,7 @@ module.exports = {
   headToHead,
   summarize,
   dayRange,
+  localDayRange,
   MATCH_INCLUDES,
   FORM_WINDOW,
   STALE_AFTER_HOURS,

@@ -27,6 +27,8 @@ export function HomeScreen() {
   const { filter, clearFilter, activeCount } = useMatchFilter();
 
   const [matches, setMatches] = useState<MatchSummary[]>([]);
+  /** Próximos jogos, buscados só quando hoje não tem nenhum (Data FIFA, fim de rodada). */
+  const [upcoming, setUpcoming] = useState<MatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,12 +48,21 @@ export function HomeScreen() {
       });
       setMatches(response.matches);
       setError(null);
+
+      // Sem filtro e sem jogo hoje, uma tela vazia não ajuda ninguém: mostra
+      // o que vem pela frente, deixando claro que não é de hoje.
+      if (!response.matches.length && activeCount === 0) {
+        const next = await matchRepository.list({ status: 'scheduled', limit: 10 });
+        setUpcoming(next.matches);
+      } else {
+        setUpcoming([]);
+      }
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : ApiError.offline());
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, activeCount]);
 
   useEffect(() => {
     carregar();
@@ -148,13 +159,16 @@ export function HomeScreen() {
         />
       </View>
 
+      {/*
+        O AsyncBoundary só cobre a carga inicial e o erro sem dados. A lista
+        vazia é tratada dentro da rolagem: a dica do dia, o palpite múltiplo
+        e o puxar-para-atualizar continuam disponíveis num dia sem jogos.
+      */}
       <AsyncBoundary
         loading={loading}
         error={error}
-        hasData={matches.length > 0}
+        hasData={matches.length > 0 || upcoming.length > 0 || !loading}
         onRetry={carregar}
-        isEmpty={!loading && matches.length === 0}
-        emptyMessage={activeCount > 0 ? t('filters.noResults') : t('common.empty')}
       >
         <ScrollView
           contentContainerStyle={styles.list}
@@ -190,8 +204,29 @@ export function HomeScreen() {
             />
           ))}
 
+          {!loading && matches.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>
+                {activeCount > 0 ? t('filters.noResults') : t('home.noMatchesToday')}
+              </Text>
+              {upcoming.length > 0 ? (
+                <Text style={styles.emptyHint}>{t('home.upcomingHint')}</Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {upcoming.map((match) => (
+            <PartidaCard
+              key={match.id}
+              partida={toPartida(match, { t, formatTime, formatDate })}
+              onPress={() => abrir(match)}
+            />
+          ))}
+
           {lastSyncedAt ? (
-            <Text style={styles.synced}>Atualizado às {formatTime(lastSyncedAt)}</Text>
+            <Text style={styles.synced}>
+              {t('home.updatedAt', { time: formatTime(lastSyncedAt) })}
+            </Text>
           ) : null}
         </ScrollView>
       </AsyncBoundary>
@@ -231,5 +266,8 @@ const styles = StyleSheet.create({
   multipleText: { flex: 1 },
   multipleTitle: { fontSize: 14, fontWeight: '600', color: colors.ink },
   multipleHint: { fontSize: 12, color: colors.ink3 },
+  empty: { paddingVertical: spacing.md, gap: spacing.xs },
+  emptyTitle: { fontSize: 15, fontWeight: '600', color: colors.ink },
+  emptyHint: { fontSize: 13, color: colors.ink2 },
   synced: { fontSize: 11, color: colors.ink3, textAlign: 'center', marginTop: spacing.sm },
 });
