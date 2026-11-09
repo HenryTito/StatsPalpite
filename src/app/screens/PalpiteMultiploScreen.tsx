@@ -84,7 +84,7 @@ export function PalpiteMultiploScreen({ navigation }: Props) {
     setPartidaComErro(null);
     try {
       await predictionRepository.createBatch(lote);
-      navigation.navigate('Tabs', { screen: 'MeusPalpites' });
+      navigation.popTo('Tabs', { screen: 'MeusPalpites' });
     } catch (caught) {
       const matchId =
         caught instanceof ApiError

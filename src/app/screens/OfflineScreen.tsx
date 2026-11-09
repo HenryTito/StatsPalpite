@@ -29,7 +29,7 @@ export function OfflineScreen({ navigation }: Props) {
             {ACOES_NA_FILA} {ACOES_NA_FILA === 1 ? 'ação na fila' : 'ações na fila'}
           </Text>
           <Pressable
-            onPress={() => navigation.navigate('Tabs', { screen: 'Home' })}
+            onPress={() => navigation.popTo('Tabs', { screen: 'Home' })}
             accessibilityRole="button"
             style={styles.syncButton}
           >

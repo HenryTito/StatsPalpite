@@ -144,7 +144,7 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
         predictedScore: placar ?? undefined,
         justification: justificativa.trim() || undefined,
       });
-      navigation.navigate('Tabs', { screen: 'MeusPalpites' });
+      navigation.popTo('Tabs', { screen: 'MeusPalpites' });
     } catch (caught) {
       setErro(mensagemDeErro(caught, t));
       // O orçamento pode ter mudado em outra tela; a mensagem precisa do número atual.

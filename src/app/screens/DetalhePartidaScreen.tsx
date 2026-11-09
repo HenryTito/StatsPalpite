@@ -162,7 +162,7 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
               janela !== 'aberta'
                 ? undefined
                 : jaPalpitou
-                  ? () => navigation.navigate('Tabs', { screen: 'MeusPalpites' })
+                  ? () => navigation.popTo('Tabs', { screen: 'MeusPalpites' })
                   : () => navigation.navigate('RegistrarPalpite', { partidaId: matchId })
             }
             disabled={janela !== 'aberta'}

@@ -83,7 +83,7 @@ export function BuscaScreen({ navigation }: Props) {
         ...EMPTY_FILTER,
         ...(tipo === 'team' ? { teamId: id, teamName: nome } : { leagueId: id, leagueName: nome }),
       });
-      navigation.navigate('Tabs', { screen: 'Home' });
+      navigation.popTo('Tabs', { screen: 'Home' });
     }
   };
 
