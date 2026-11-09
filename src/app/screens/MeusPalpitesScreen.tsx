@@ -160,7 +160,18 @@ export function MeusPalpitesScreen() {
             const kickoff = palpite.match?.kickoffAt;
 
             return (
-              <Card key={palpite.id}>
+              // O card inteiro abre o detalhe da partida. Os botões de rever e
+              // cancelar ficam por dentro e ganham o toque quando acertados.
+              <Card
+                key={palpite.id}
+                onPress={
+                  // Com o painel de cancelamento aberto, um toque fora dos botões
+                  // não deve tirar a pessoa da tela no meio da confirmação.
+                  palpite.match && armado !== palpite.id
+                    ? () => navigation.navigate('DetalhePartida', { partidaId: palpite.match!.id })
+                    : undefined
+                }
+              >
                 <View style={styles.header}>
                   <Text style={styles.when}>
                     {kickoff ? `${formatDate(kickoff)} · ${formatTime(kickoff)}` : '—'}
@@ -168,22 +179,12 @@ export function MeusPalpitesScreen() {
                   <Badge label={badge.label} tone={badge.tone} />
                 </View>
 
-                {/* O nome da partida abre o detalhe: o card inteiro não, para não
-                    disputar o toque com os botões de cancelar e rever. */}
-                <Pressable
-                  onPress={() =>
-                    palpite.match &&
-                    navigation.navigate('DetalhePartida', { partidaId: palpite.match.id })
-                  }
-                  accessibilityRole="link"
-                  hitSlop={6}
-                  style={styles.matchLink}
-                >
+                <View style={styles.matchLink}>
                   <Text style={styles.match}>
                     {palpite.match?.homeTeam} x {palpite.match?.awayTeam}
                   </Text>
                   <Icon name="chevron-right" size={16} color={colors.ink3} />
-                </Pressable>
+                </View>
 
                 {palpite.match?.score.home !== null && palpite.match?.score.away !== null ? (
                   <Text style={styles.score}>
