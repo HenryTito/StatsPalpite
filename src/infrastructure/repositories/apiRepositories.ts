@@ -239,7 +239,10 @@ export const rankingRepository = {
 
 export const digestRepository = {
   daily: (date?: string) =>
-    api.get<DailyDigest>('/digest/daily', { query: { date }, authenticated: true }),
+    api.get<DailyDigest>('/digest/daily', {
+      query: { date, tzOffset: new Date().getTimezoneOffset() },
+      authenticated: true,
+    }),
 
   previousRound: (days = 7) =>
     api.get<RoundBulletin>('/digest/previous-round', { query: { days } }),

@@ -5,7 +5,11 @@
  */
 export const partidaStrings = {
   'pt-BR': {
+    digest: { pointsLost: '{{value}} pts perdidos', settledPredictions: 'Palpites apurados' },
     matchDetail: {
+      statsUnavailable: 'A fonte de dados não publicou as estatísticas desta partida.',
+      refereeLine: '{{matches}} jogos · {{fouls}} faltas · {{yellows}} amarelos',
+      humidity: '{{value}}% de umidade',
       alreadyPredicted: 'Você já palpitou · ver meus palpites',
       sections: {
         overview: 'Geral',
@@ -111,7 +115,11 @@ export const partidaStrings = {
     },
   },
   en: {
+    digest: { pointsLost: '{{value}} pts lost', settledPredictions: 'Settled picks' },
     matchDetail: {
+      statsUnavailable: 'The data source did not publish statistics for this match.',
+      refereeLine: '{{matches}} matches · {{fouls}} fouls · {{yellows}} yellow cards',
+      humidity: '{{value}}% humidity',
       alreadyPredicted: 'You already picked · see my picks',
       sections: {
         overview: 'Overview',

@@ -17,7 +17,7 @@ export const palpiteStrings = {
       budgetExceeded: 'Seu orçamento de hoje é de {{limit}} pontos; restam {{remaining}}.',
       overBudget: 'Esta aposta passa {{value}} pts do orçamento de hoje.',
       multiLink: 'Palpitar em várias partidas de uma vez',
-      replay: 'Replay',
+      replay: 'Rever análise',
       yourPick: 'Seu palpite',
       predictedScore: 'Placar palpitado {{home}} x {{away}}',
       finalScore: 'Final {{home}} x {{away}}',
@@ -82,7 +82,7 @@ export const palpiteStrings = {
       tooLarge: 'Um palpite múltiplo aceita até {{max}} partidas',
     },
     replay: {
-      title: 'Replay do palpite',
+      title: 'Antes × depois do palpite',
       then: 'Quando você palpitou',
       now: 'Agora',
       capturedAt: 'Retrato de {{when}}',

@@ -168,9 +168,22 @@ export function MeusPalpitesScreen() {
                   <Badge label={badge.label} tone={badge.tone} />
                 </View>
 
-                <Text style={styles.match}>
-                  {palpite.match?.homeTeam} x {palpite.match?.awayTeam}
-                </Text>
+                {/* O nome da partida abre o detalhe: o card inteiro não, para não
+                    disputar o toque com os botões de cancelar e rever. */}
+                <Pressable
+                  onPress={() =>
+                    palpite.match &&
+                    navigation.navigate('DetalhePartida', { partidaId: palpite.match.id })
+                  }
+                  accessibilityRole="link"
+                  hitSlop={6}
+                  style={styles.matchLink}
+                >
+                  <Text style={styles.match}>
+                    {palpite.match?.homeTeam} x {palpite.match?.awayTeam}
+                  </Text>
+                  <Icon name="chevron-right" size={16} color={colors.ink3} />
+                </Pressable>
 
                 {palpite.match?.score.home !== null && palpite.match?.score.away !== null ? (
                   <Text style={styles.score}>
@@ -267,6 +280,7 @@ export function MeusPalpitesScreen() {
 }
 
 const styles = StyleSheet.create({
+  matchLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.bd },
   tab: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.acc },

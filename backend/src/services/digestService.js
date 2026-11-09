@@ -41,8 +41,13 @@ function pickHighlights(matches, breakdown, limit = HIGHLIGHT_LIMIT) {
  * Resumo diário exibido na primeira abertura do dia (RF53).
  * @param {{userId?: string, date?: Date}} options
  */
-async function getDailyDigest({ userId = null, date = new Date() } = {}) {
-  const { start, end } = matchService.dayRange(date);
+async function getDailyDigest({ userId = null, day = null, tzOffset = 0, date = null } = {}) {
+  // `date` (um Date) continua aceito por compatibilidade; `day` + `tzOffset`
+  // é o dia do calendário de quem pergunta, como na Home.
+  const { start, end } = matchService.localDayRange(
+    day ?? (date ? date.toISOString().slice(0, 10) : null),
+    tzOffset,
+  );
 
   const matchRecords = await Match.findAll({
     where: { kickoffAt: { [Op.gte]: start, [Op.lt]: end } },
@@ -66,7 +71,7 @@ async function getDailyDigest({ userId = null, date = new Date() } = {}) {
   const ranking = userId ? await rankingService.getUserPosition(userId) : null;
 
   return {
-    date: start.toISOString().slice(0, 10),
+    date: new Date(start.getTime() - tzOffset * 60000).toISOString().slice(0, 10),
     totals: {
       matches: matches.length,
       live: matches.filter((match) => match.status === 'live').length,

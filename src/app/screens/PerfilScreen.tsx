@@ -22,7 +22,7 @@ import type { RootStackParamList } from '../navigation/types';
 type ProfileLink = {
   icon: IconName;
   label: string;
-  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking';
+  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking' | 'MapaEstadios';
 };
 
 export function PerfilScreen() {
@@ -34,6 +34,8 @@ export function PerfilScreen() {
     { icon: 'chart', label: t('profileLinks.stats'), route: 'Estatisticas' },
     { icon: 'users', label: t('profileLinks.findPeople'), route: 'BuscarUsuarios' },
     { icon: 'list', label: t('profileLinks.history'), route: 'HistoricoRanking' },
+    // RF49: na Sprint 1 o mapa só abria buscando um estádio.
+    { icon: 'target', label: t('profileLinks.stadiums'), route: 'MapaEstadios' },
   ];
 
   const { data, loading, error, reload } = useAsync(
@@ -118,8 +120,11 @@ export function PerfilScreen() {
             <Text
               style={[styles.change, { color: data.history.change > 0 ? colors.ok : colors.dan }]}
             >
-              {data.history.change > 0 ? '▲' : '▼'} {Math.abs(data.history.change)} posições em{' '}
-              {data.history.days} dias
+              {data.history.change > 0 ? '▲' : '▼'}{' '}
+              {t('ranking.changeInDays', {
+                count: Math.abs(data.history.change),
+                days: data.history.days,
+              })}
             </Text>
           ) : null}
         </View>

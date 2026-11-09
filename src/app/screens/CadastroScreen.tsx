@@ -5,7 +5,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../core/api/ApiError';
 import { useI18n } from '../../core/i18n';
 import { colors, spacing } from '../../core/theme';
-import { BottomBar, Button, Field, Icon, Screen, TopBar } from '../../core/ui';
+import {
+  BottomBar,
+  Button,
+  DateField,
+  Field,
+  FieldLabel,
+  Icon,
+  Screen,
+  TopBar,
+} from '../../core/ui';
 import { authRepository } from '../../infrastructure/repositories/apiRepositories';
 import { useSession } from '../../modules/auth/SessionContext';
 import type { RootStackParamList } from '../navigation/types';
@@ -21,7 +30,9 @@ export function CadastroScreen({ navigation }: Props) {
 
   const [usuario, setUsuario] = useState('');
   const [email, setEmail] = useState('');
-  const [nascimento, setNascimento] = useState('2001-04-12');
+  // Começa vazio de propósito. Um valor padrão (era 2001-04-12) fazia quem não
+  // mexesse no campo ser cadastrado como maior de idade, contornando o RF31.
+  const [nascimento, setNascimento] = useState<string | null>(null);
   // O seletor de data nativo entra na Sprint 2; por ora o campo e editavel.
   const [senha, setSenha] = useState('');
   const [confirmacao, setConfirmacao] = useState('');
@@ -54,6 +65,10 @@ export function CadastroScreen({ navigation }: Props) {
     usuarioStatus?.available === true && email.includes('@') && senhasConferem && !enviando;
 
   const cadastrar = async () => {
+    if (!nascimento) {
+      setErro(t('signUp.birthDateRequired'));
+      return;
+    }
     setEnviando(true);
     setErro(null);
     try {
@@ -105,13 +120,19 @@ export function CadastroScreen({ navigation }: Props) {
         placeholder={t('login.emailPlaceholder')}
         keyboardType="email-address"
       />
-      <Field
-        label={t('signUp.birthDate')}
-        value={nascimento}
-        onChangeText={setNascimento}
-        placeholder="AAAA-MM-DD"
-        right={<Icon name="calendar-days" size={18} color={colors.ink3} />}
-      />
+      <View style={styles.dateField}>
+        <FieldLabel>{t('signUp.birthDate')}</FieldLabel>
+        <DateField
+          value={nascimento}
+          onChange={setNascimento}
+          placeholder={t('signUp.birthDatePlaceholder')}
+          accessibilityLabel={t('signUp.birthDate')}
+          maximumDate={new Date()}
+          // O seletor abre 25 anos atrás, não hoje: ninguém nasceu hoje e
+          // rolar duas décadas no seletor do Android é penoso.
+          initialDate={new Date(new Date().getFullYear() - 25, 0, 1)}
+        />
+      </View>
       <Field
         label={t('login.password')}
         value={senha}
@@ -134,6 +155,7 @@ export function CadastroScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  dateField: { gap: spacing.sm },
   adornment: { marginLeft: spacing.sm },
   erro: { fontSize: 13, color: colors.dan },
 });

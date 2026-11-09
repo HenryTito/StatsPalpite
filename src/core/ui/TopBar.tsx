@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from './Icon';
+import { useI18n } from '../i18n';
 import { colors, layout, spacing } from '../theme';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function TopBar({ title, variant = 'compact', back, onBack, right }: Props) {
+  const { t } = useI18n();
   const brand = variant === 'large';
 
   return (
@@ -28,7 +30,7 @@ export function TopBar({ title, variant = 'compact', back, onBack, right }: Prop
             onPress={onBack}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Voltar"
+            accessibilityLabel={back === 'close' ? t('common.close') : t('common.back')}
           >
             <Icon
               name={back === 'close' ? 'close' : 'chevron-left'}

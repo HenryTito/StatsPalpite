@@ -6,17 +6,21 @@ const digestService = require('../services/digestService');
 const { isoDate } = require('../utils/validators');
 
 const schemas = {
-  daily: z.object({ date: isoDate.optional() }),
+  daily: z.object({
+    date: isoDate.optional(),
+    tzOffset: z.coerce.number().int().min(-840).max(840).optional(),
+  }),
   bulletin: z.object({ days: z.coerce.number().int().positive().max(30).optional() }),
 };
 
 async function daily(req, res, next) {
   try {
-    const { date } = req.validatedQuery;
+    const { date, tzOffset } = req.validatedQuery;
     res.json(
       await digestService.getDailyDigest({
         userId: req.user?.id ?? null,
-        date: date ? new Date(`${date}T00:00:00.000Z`) : new Date(),
+        day: date ?? null,
+        tzOffset: tzOffset ?? 0,
       }),
     );
   } catch (error) {

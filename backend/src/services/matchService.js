@@ -223,7 +223,11 @@ async function summarize(match) {
         : { index: surprise, label: analysisService.surpriseLabel(surprise) },
     syncedAt: match.syncedAt,
     /** RF68: avisa que os dados podem estar velhos antes de o usuário palpitar. */
-    stale: staleHours !== null && staleHours > STALE_AFTER_HOURS,
+    // Partida encerrada não muda mais: placar de setembro não fica "velho".
+    stale:
+      !['finished', 'cancelled'].includes(match.status) &&
+      staleHours !== null &&
+      staleHours > STALE_AFTER_HOURS,
   };
 }
 

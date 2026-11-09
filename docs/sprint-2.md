@@ -105,6 +105,42 @@ histórico de posições e palpite múltiplo.
 8. **Plurais.** "1 palpites" e "1 jogos" passaram a usar a pluralização do
    i18n.
 
+## Teste de ponta a ponta (regressão da Sprint 1)
+
+Percorrido no emulador, tela por tela, lendo a árvore de elementos com o
+uiautomator para achar o que não era clicável ou estava coberto. Telas da
+Sprint 1 conferidas: login, cadastro, esqueci a senha, Home, busca, filtros,
+resumo do dia, boletim da rodada, detalhe, comparar times, compartilhar,
+partida ao vivo, perfil, idioma e sair. Telas da Sprint 2 conferidas: todas.
+
+A partida ao vivo foi testada marcando por alguns minutos um jogo futuro como
+ao vivo no banco de desenvolvimento. O polling passou de 30 s para 15 s no
+minuto 80, os lances e o placar apareceram sem nenhum toque, e a atualização
+parou quando o jogo encerrou. A partida foi restaurada em seguida.
+
+| # | Achado | Origem | Correção |
+|---|---|---|---|
+| 1 | Botão flutuante do Expo Go cobria busca, notificações e compartilhar | ambiente (Expo Go) | desligado no menu do Expo Go; não existe no app final |
+| 2 | Data de nascimento vinha preenchida com 2001-04-12: quem não mexesse era cadastrado como adulto, contornando o RF31 | **Sprint 1** | campo vazio, seletor nativo e obrigatório |
+| 3 | "Hoje" usava o dia UTC: depois das 21h em Brasília mostrava os jogos de amanhã, na Home e no resumo do dia | **Sprint 1** | `tzOffset` em `/matches` e `/digest/daily` |
+| 4 | Tocar num time na busca abria a comparação com um lado só ("Selecione dois times") | **Sprint 1** | time e liga viram filtro da Home |
+| 5 | "Esqueci a senha" com e-mail vazio mostrava "nome@email.com" como aviso, e a confirmação saía em vermelho | **Sprint 1** | mensagem própria e confirmação em verde |
+| 6 | Textos fixos em português no app em inglês: erro e vazio padrão, "Voltar", "posições em N dias", umidade, árbitro, boletim | **Sprint 1** e 2 | movidos para o i18n |
+| 7 | Mapa de estádios inalcançável com a fonte real, que não informa estádios | **Sprint 1** | atalho no Perfil e aviso de fonte |
+| 8 | Aviso de dados velhos (RF68) em partidas encerradas | **Sprint 1** | só vale para partida não encerrada; o RF68 ganhou teste |
+| 9 | Dia sem jogos escondia a Home inteira (dica, palpite múltiplo, atualizar) | Sprint 2 | aviso dentro da lista e próximos jogos |
+| 10 | Dica do dia oscilava entre 58% e 96% a cada reinício | Sprint 2 | treino do brain.js com semente |
+| 11 | "Replay" não dizia o que era | Sprint 2 | "Rever análise" / "Antes × depois do palpite" |
+| 12 | Nome da partida em Meus palpites parecia clicável e não era | Sprint 2 | abre o detalhe |
+| 13 | Percentual com ponto numa linha e vírgula na outra | Sprint 2 | formatação do idioma |
+
+Escudos dos times (Football-Data) passaram a aparecer nos cards da Home e no
+cabeçalho do detalhe da partida, além da escalação e da dica do dia.
+
+Ficam como estavam, por serem maquetes de itens da Sprint 3: a tela offline
+(RF52) e o painel admin (RF14), ambos com dados de exemplo e sem entrada no
+app.
+
 ## Limitações declaradas
 
 - **Eventos de partida dependem da fonte.** O Football-Data gratuito não

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Button } from './Button';
 import { ApiError } from '../api/ApiError';
+import { useI18n } from '../i18n';
 import { colors, spacing } from '../theme';
 
 type Props = {
@@ -26,6 +27,8 @@ export function AsyncBoundary({
   isEmpty = false,
   children,
 }: Props) {
+  const { t } = useI18n();
+
   if (loading && !hasData) {
     return (
       <View style={styles.center}>
@@ -38,10 +41,12 @@ export function AsyncBoundary({
     return (
       <View style={styles.center}>
         <Text style={styles.title}>
-          {error.isNetworkError ? 'Sem conexão com o servidor' : 'Algo deu errado'}
+          {error.isNetworkError ? t('common.offline') : t('common.error')}
         </Text>
         <Text style={styles.message}>{error.message}</Text>
-        {onRetry ? <Button label="Tentar novamente" variant="secondary" onPress={onRetry} /> : null}
+        {onRetry ? (
+          <Button label={t('common.retry')} variant="secondary" onPress={onRetry} />
+        ) : null}
       </View>
     );
   }
@@ -49,7 +54,7 @@ export function AsyncBoundary({
   if (isEmpty) {
     return (
       <View style={styles.center}>
-        <Text style={styles.message}>{emptyMessage ?? 'Nada por aqui ainda'}</Text>
+        <Text style={styles.message}>{emptyMessage ?? t('common.empty')}</Text>
       </View>
     );
   }
@@ -67,15 +72,13 @@ export function AsyncBoundary({
         <Pressable
           onPress={onRetry}
           accessibilityRole="button"
-          accessibilityLabel="Tentar atualizar novamente"
+          accessibilityLabel={t('common.retry')}
           style={styles.staleBanner}
         >
           <Text style={styles.staleText}>
-            {error.isNetworkError
-              ? 'Sem conexão. Mostrando dados anteriores'
-              : 'Não foi possível atualizar'}
+            {error.isNetworkError ? t('common.staleOffline') : t('common.staleFailed')}
           </Text>
-          {onRetry ? <Text style={styles.staleAction}>Tentar de novo</Text> : null}
+          {onRetry ? <Text style={styles.staleAction}>{t('common.retry')}</Text> : null}
         </Pressable>
       ) : null}
       {children}

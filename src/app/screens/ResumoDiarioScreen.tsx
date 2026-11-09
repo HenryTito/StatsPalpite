@@ -63,7 +63,7 @@ export function ResumoDiarioScreen({ navigation }: Props) {
                         {highlight.community.percentages.home}%
                       </Text>
                       <Text style={styles.communityLabel}>
-                        {highlight.community.total} palpites
+                        {t('matchDetail.community.total', { count: highlight.community.total })}
                       </Text>
                       <Text style={styles.communityValue}>
                         {highlight.community.percentages.away}%

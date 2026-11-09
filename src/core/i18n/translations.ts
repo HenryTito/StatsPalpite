@@ -19,6 +19,8 @@ const base = {
       back: 'Voltar',
       search: 'Buscar',
       seeAll: 'Ver tudo',
+      staleOffline: 'Sem conexão. Mostrando dados anteriores',
+      staleFailed: 'Não foi possível atualizar',
     },
     tabs: {
       home: 'Início',
@@ -33,6 +35,7 @@ const base = {
       emailPlaceholder: 'nome@email.com',
       password: 'Senha',
       forgot: 'Esqueci a senha',
+      enterEmailFirst: 'Digite seu e-mail acima para receber o link de redefinição',
       signIn: 'Entrar',
       signUp: 'Criar conta',
       legal: 'Uso permitido apenas para maiores de 18 anos',
@@ -46,6 +49,8 @@ const base = {
       passwordMismatch: 'As senhas não coincidem',
       usernameTaken: 'Este nome de usuário já está em uso',
       underage: 'É necessário ter pelo menos 18 anos',
+      birthDateRequired: 'Informe a data de nascimento',
+      birthDatePlaceholder: 'Escolha a data',
     },
     home: {
       title: 'Hoje',
@@ -121,6 +126,7 @@ const base = {
       opened: 'Inaugurado em',
       nearby: 'Próximos de você',
       permissionDenied: 'Permissão de localização negada',
+      noVenues: 'A fonte de dados atual não informa os estádios com localização.',
     },
     ranking: {
       title: 'Ranking global',
@@ -199,6 +205,8 @@ const base = {
       back: 'Back',
       search: 'Search',
       seeAll: 'See all',
+      staleOffline: 'Offline. Showing previous data',
+      staleFailed: 'Could not refresh',
     },
     tabs: {
       home: 'Home',
@@ -213,6 +221,7 @@ const base = {
       emailPlaceholder: 'name@email.com',
       password: 'Password',
       forgot: 'Forgot password',
+      enterEmailFirst: 'Type your email above to receive the reset link',
       signIn: 'Sign in',
       signUp: 'Create account',
       legal: 'Restricted to users aged 18 and over',
@@ -226,6 +235,8 @@ const base = {
       passwordMismatch: 'Passwords do not match',
       usernameTaken: 'This username is already taken',
       underage: 'You must be at least 18 years old',
+      birthDateRequired: 'Enter your date of birth',
+      birthDatePlaceholder: 'Pick a date',
     },
     home: {
       title: 'Today',
@@ -301,6 +312,7 @@ const base = {
       opened: 'Opened in',
       nearby: 'Near you',
       permissionDenied: 'Location permission denied',
+      noVenues: 'The current data source does not provide stadium locations.',
     },
     ranking: {
       title: 'Global ranking',

@@ -8,6 +8,7 @@ import { useI18n } from '../../core/i18n';
 import { colors, radius, spacing } from '../../core/theme';
 import { AsyncBoundary, Badge, Card, Icon, Screen, TopBar } from '../../core/ui';
 import { searchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { EMPTY_FILTER, useMatchFilter } from '../../modules/partidas/FilterContext';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Busca'>;
@@ -68,9 +69,22 @@ export function BuscaScreen({ navigation }: Props) {
     !loading &&
     (aba === 'players' ? players.length === 0 : resultados.length === 0);
 
-  const abrirResultado = (tipo: string, id: string) => {
+  const { applyFilter } = useMatchFilter();
+
+  /**
+   * Time e liga viram filtro da Home (RF16): quem busca "Flamengo" quer os
+   * jogos do Flamengo. Antes o time abria a comparação com um lado só, que
+   * respondia "Selecione dois times" — um beco sem saída desde a Sprint 1.
+   */
+  const abrirResultado = (tipo: string, id: string, nome: string) => {
     if (tipo === 'venue') navigation.navigate('MapaEstadios');
-    if (tipo === 'team') navigation.navigate('CompararTimes', { mandante: id });
+    if (tipo === 'team' || tipo === 'league') {
+      applyFilter({
+        ...EMPTY_FILTER,
+        ...(tipo === 'team' ? { teamId: id, teamName: nome } : { leagueId: id, leagueName: nome }),
+      });
+      navigation.navigate('Tabs', { screen: 'Home' });
+    }
   };
 
   return (
@@ -191,7 +205,10 @@ export function BuscaScreen({ navigation }: Props) {
                 ) : null
               }
               renderItem={({ item }) => (
-                <Pressable onPress={() => abrirResultado(item.type, item.id)} style={styles.row}>
+                <Pressable
+                  onPress={() => abrirResultado(item.type, item.id, item.name)}
+                  style={styles.row}
+                >
                   <Badge label={t(`search.types.${item.type}`)} tone="neutral" />
                   <Text style={styles.rowName} numberOfLines={1}>
                     {item.name}

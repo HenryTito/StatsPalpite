@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Placar } from './partida/Placar';
 import { ApiError } from '../../core/api/ApiError';
 import type { MatchDetail } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
@@ -170,6 +171,8 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
       }
     >
       <AsyncBoundary loading={loading} error={error} hasData={data !== null} onRetry={reload}>
+        {data ? <Placar detail={data} /> : null}
+
         {data ? (
           <ScrollView
             horizontal
@@ -233,7 +236,9 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
             {data.weather ? (
               <Text style={styles.weatherLine}>
                 {data.weather.condition}
-                {data.weather.humidity !== null ? ` · ${data.weather.humidity}% umidade` : ''}
+                {data.weather.humidity !== null
+                  ? ` · ${t('matchDetail.humidity', { value: data.weather.humidity })}`
+                  : ''}
                 {data.weather.windKph !== null ? ` · ${data.weather.windKph} km/h` : ''}
               </Text>
             ) : null}
@@ -259,7 +264,7 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
                 awayLabel={data.awayTeam?.name}
               />
             ) : (
-              <Text style={styles.muted}>{t('common.empty')}</Text>
+              <Text style={styles.muted}>{t('matchDetail.statsUnavailable')}</Text>
             )}
 
             <SectionTitle style={styles.section}>{t('matchDetail.recentForm')}</SectionTitle>
@@ -288,9 +293,11 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
                 <View style={styles.referee}>
                   <Text style={styles.refereeName}>{data.referee.name}</Text>
                   <Text style={styles.refereeStats}>
-                    {formatNumber(data.referee.matchesOfficiated)} jogos ·{' '}
-                    {data.referee.averages.fouls ?? '—'} faltas ·{' '}
-                    {data.referee.averages.yellowCards ?? '—'} amarelos
+                    {t('matchDetail.refereeLine', {
+                      matches: formatNumber(data.referee.matchesOfficiated),
+                      fouls: data.referee.averages.fouls ?? '—',
+                      yellows: data.referee.averages.yellowCards ?? '—',
+                    })}
                   </Text>
                 </View>
               </>

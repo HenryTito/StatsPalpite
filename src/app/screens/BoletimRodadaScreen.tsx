@@ -27,7 +27,7 @@ export function BoletimRodadaScreen({ navigation }: Props) {
             <View style={styles.tiles}>
               <StatTile label={t('digest.results')} value={String(data.totals.matches)} size="lg" />
               <StatTile
-                label="Palpites apurados"
+                label={t('digest.settledPredictions')}
                 value={String(data.totals.predictionsSettled)}
                 size="lg"
               />
@@ -56,7 +56,7 @@ export function BoletimRodadaScreen({ navigation }: Props) {
                 <Card key={`${item.username}-miss-${index}`}>
                   <View style={styles.row}>
                     <Text style={styles.username}>{item.username}</Text>
-                    <Badge label={`${item.stake} pts perdidos`} tone="danger" />
+                    <Badge label={t('digest.pointsLost', { value: item.stake })} tone="danger" />
                   </View>
                   <Text style={styles.match}>{item.match}</Text>
                 </Card>

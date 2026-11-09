@@ -6,6 +6,10 @@
 export const rankingStrings = {
   'pt-BR': {
     ranking: {
+      changeInDays: {
+        one: '1 posição em {{days}} dias',
+        other: '{{count}} posições em {{days}} dias',
+      },
       toLeader: '+{{points}} para passar o líder',
       leader: 'Você é o líder',
       history: 'Histórico de posições',
@@ -25,10 +29,15 @@ export const rankingStrings = {
       stats: 'Minhas estatísticas',
       findPeople: 'Buscar pessoas',
       history: 'Histórico de posições',
+      stadiums: 'Mapa de estádios',
     },
   },
   en: {
     ranking: {
+      changeInDays: {
+        one: '1 position in {{days}} days',
+        other: '{{count}} positions in {{days}} days',
+      },
       toLeader: '+{{points}} to pass the leader',
       leader: 'You are the leader',
       history: 'Position history',
@@ -48,6 +57,7 @@ export const rankingStrings = {
       stats: 'My statistics',
       findPeople: 'Find people',
       history: 'Position history',
+      stadiums: 'Stadium map',
     },
   },
 } as const;

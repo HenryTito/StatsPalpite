@@ -679,3 +679,19 @@ describe('sincronização com fallback (RNF11)', () => {
     expect(await League.count()).toBe(antes);
   });
 });
+
+describe('aviso de dados velhos (RF68)', () => {
+  const tresDiasAtras = () => new Date(Date.now() - 72 * 3600000);
+
+  it('avisa em partida futura sem sincronizar há mais de 48 horas', async () => {
+    await Match.update({ syncedAt: tresDiasAtras() }, { where: { id: futuras[10].id } });
+    const resposta = await request(app).get(`${API}/matches/${futuras[10].id}`);
+    expect(resposta.body.stale).toBe(true);
+  });
+
+  it('não avisa em partida encerrada: o placar final não muda', async () => {
+    await Match.update({ syncedAt: tresDiasAtras() }, { where: { id: encerrada.id } });
+    const resposta = await request(app).get(`${API}/matches/${encerrada.id}`);
+    expect(resposta.body.stale).toBe(false);
+  });
+});

@@ -111,6 +111,9 @@ export function MapaEstadiosScreen({ navigation }: Props) {
         hasData={venues.length > 0}
         onRetry={reload}
         isEmpty={!loading && venues.length === 0}
+        // O Football-Data não informa estádios com coordenadas; sem isto, o
+        // mapa abria com "Nada por aqui" e parecia quebrado.
+        emptyMessage={t('map.noVenues')}
       >
         <View style={styles.container}>
           <MapView

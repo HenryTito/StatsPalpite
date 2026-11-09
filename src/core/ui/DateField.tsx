@@ -13,6 +13,10 @@ type Props = {
   placeholder: string;
   /** Rótulo lido por leitores de tela. */
   accessibilityLabel?: string;
+  /** Data mais recente aceita (nascimento não pode ser no futuro). */
+  maximumDate?: Date;
+  /** Onde o seletor abre quando ainda não há data escolhida. */
+  initialDate?: Date;
 };
 
 /** Converte Date para AAAA-MM-DD sem passar por UTC, que erraria o dia. */
@@ -24,8 +28,8 @@ function toIsoDate(date: Date): string {
 }
 
 /** Interpreta AAAA-MM-DD no fuso local; `new Date(texto)` assumiria UTC. */
-function fromIsoDate(value: string | null): Date {
-  if (!value) return new Date();
+function fromIsoDate(value: string | null, fallback: Date = new Date()): Date {
+  if (!value) return fallback;
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return new Date();
   return new Date(year, month - 1, day);
@@ -39,7 +43,14 @@ function fromIsoDate(value: string | null): Date {
  * seletor que não existia. Com o seletor do sistema não há formato a errar:
  * a data escolhida é sempre válida.
  */
-export function DateField({ value, onChange, placeholder, accessibilityLabel }: Props) {
+export function DateField({
+  value,
+  onChange,
+  placeholder,
+  accessibilityLabel,
+  maximumDate,
+  initialDate,
+}: Props) {
   const { formatDate } = useI18n();
   const [aberto, setAberto] = useState(false);
 
@@ -71,7 +82,8 @@ export function DateField({ value, onChange, placeholder, accessibilityLabel }: 
 
       {aberto ? (
         <DateTimePicker
-          value={fromIsoDate(value)}
+          value={fromIsoDate(value, initialDate)}
+          maximumDate={maximumDate}
           mode="date"
           display="default"
           // No Android o seletor é um diálogo: ele se fecha a cada evento.

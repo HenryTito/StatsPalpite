@@ -29,6 +29,7 @@ export function LoginScreen({ navigation }: Props) {
   const [senha, setSenha] = useState('');
   const [senhaVisivel, setSenhaVisivel] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const entrar = async () => {
@@ -44,13 +45,17 @@ export function LoginScreen({ navigation }: Props) {
   };
 
   const recuperarSenha = async () => {
+    setAviso(null);
     if (!email.includes('@')) {
-      setErro(t('login.emailPlaceholder'));
+      // Antes mostrava a chave do placeholder ("nome@email.com") como se fosse o aviso.
+      setErro(t('login.enterEmailFirst'));
       return;
     }
     try {
       const response = await authRepository.forgotPassword(email.trim());
-      setErro(response.message);
+      // Confirmação não é erro: sai em tom neutro, não em vermelho.
+      setErro(null);
+      setAviso(response.message);
     } catch (caught) {
       setErro(caught instanceof ApiError ? caught.message : t('common.error'));
     }
@@ -107,6 +112,7 @@ export function LoginScreen({ navigation }: Props) {
             </View>
 
             {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+            {aviso ? <Text style={styles.aviso}>{aviso}</Text> : null}
 
             <Pressable onPress={recuperarSenha} accessibilityRole="button">
               <Text style={styles.forgot}>{t('login.forgot')}</Text>
@@ -154,6 +160,7 @@ const styles = StyleSheet.create({
   tagline: { fontSize: 14, color: colors.ink2 },
   form: { gap: spacing.md, marginTop: spacing.lg },
   erro: { fontSize: 13, color: colors.dan },
+  aviso: { fontSize: 13, color: colors.ok, textAlign: 'center' },
   forgot: { fontSize: 13, color: colors.acc, fontWeight: '600', textAlign: 'right' },
   legal: {
     textAlign: 'center',

@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useI18n } from '../../../core/i18n';
 import { colors, radius, spacing } from '../../../core/theme';
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
 
 /** Linha "rótulo · valor" com barra horizontal de percentual. */
 export function BarRow({ label, value, detail, tone = 'acc' }: Props) {
+  // Formatação do idioma: "32,6%" em português, como no resto da tela.
+  const { formatNumber } = useI18n();
   const width = value === null ? 0 : Math.max(0, Math.min(100, value));
   return (
     <View style={styles.row}>
@@ -19,7 +22,9 @@ export function BarRow({ label, value, detail, tone = 'acc' }: Props) {
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={styles.value}>{value === null ? '—' : `${Math.round(value * 10) / 10}%`}</Text>
+        <Text style={styles.value}>
+          {value === null ? '—' : `${formatNumber(Math.round(value * 10) / 10)}%`}
+        </Text>
       </View>
       <View style={styles.track}>
         <View
