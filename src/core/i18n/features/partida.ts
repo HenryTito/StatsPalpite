@@ -6,6 +6,7 @@
 export const partidaStrings = {
   'pt-BR': {
     matchDetail: {
+      alreadyPredicted: 'Você já palpitou · ver meus palpites',
       sections: {
         overview: 'Geral',
         lineup: 'Escalação',
@@ -22,7 +23,7 @@ export const partidaStrings = {
       },
       community: {
         title: 'Palpites da galera',
-        total: '{{count}} palpites',
+        total: { one: '1 palpite', other: '{{count}} palpites' },
         empty: 'Ninguém palpitou nesta partida ainda',
         draw: 'Empate',
       },
@@ -33,7 +34,7 @@ export const partidaStrings = {
       },
       intervals: {
         title: 'Gols por intervalo',
-        hint: 'Últimos {{count}} jogos de cada time',
+        hint: { one: 'Último jogo de cada time', other: 'Últimos {{count}} jogos de cada time' },
         scored: 'Marcados',
         conceded: 'Sofridos',
         unavailable:
@@ -108,6 +109,7 @@ export const partidaStrings = {
   },
   en: {
     matchDetail: {
+      alreadyPredicted: 'You already picked · see my picks',
       sections: {
         overview: 'Overview',
         lineup: 'Lineup',
@@ -124,7 +126,7 @@ export const partidaStrings = {
       },
       community: {
         title: 'Community picks',
-        total: '{{count}} picks',
+        total: { one: '1 pick', other: '{{count}} picks' },
         empty: 'Nobody has picked this match yet',
         draw: 'Draw',
       },
@@ -135,7 +137,7 @@ export const partidaStrings = {
       },
       intervals: {
         title: 'Goals by interval',
-        hint: 'Last {{count}} games of each team',
+        hint: { one: 'Last game of each team', other: 'Last {{count}} games of each team' },
         scored: 'Scored',
         conceded: 'Conceded',
         unavailable:

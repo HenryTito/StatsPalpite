@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -21,7 +22,10 @@ import {
   TopBar,
   type ComparisonMetric,
 } from '../../core/ui';
-import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import {
+  matchRepository,
+  predictionRepository,
+} from '../../infrastructure/repositories/apiRepositories';
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import { sharePredictionCard } from '../../modules/share/sharePrediction';
 import type { RootStackParamList } from '../navigation/types';
@@ -103,6 +107,17 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
   );
   const countdown = useCountdown(data?.kickoffAt ?? null);
 
+  // Quem já palpitou não deve ver "Fazer palpite": a API recusaria com
+  // ALREADY_PREDICTED. Recarrega ao voltar para a tela, depois de palpitar.
+  const focused = useIsFocused();
+  const pendentes = useAsync(
+    () => (focused ? predictionRepository.mine('pending') : Promise.resolve(null)),
+    [focused],
+  );
+  const jaPalpitou = Boolean(
+    pendentes.data?.predictions.some((palpite) => palpite.match?.id === matchId),
+  );
+
   const title = data ? `${data.homeTeam?.name} x ${data.awayTeam?.name}` : t('common.loading');
 
   // Enquanto carrega, o botão fica desativado: não dá para saber se a partida
@@ -113,7 +128,9 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
       ? t('matchDetail.predictionsClosed')
       : janela === 'em-andamento'
         ? t('matchDetail.predictionsStarted')
-        : t('matchDetail.makePrediction');
+        : jaPalpitou
+          ? t('matchDetail.alreadyPredicted')
+          : t('matchDetail.makePrediction');
 
   return (
     <Screen
@@ -139,10 +156,13 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
         <BottomBar>
           <Button
             label={rotuloPalpite}
+            variant={jaPalpitou && janela === 'aberta' ? 'secondary' : undefined}
             onPress={
-              janela === 'aberta'
-                ? () => navigation.navigate('RegistrarPalpite', { partidaId: matchId })
-                : undefined
+              janela !== 'aberta'
+                ? undefined
+                : jaPalpitou
+                  ? () => navigation.navigate('Tabs', { screen: 'MeusPalpites' })
+                  : () => navigation.navigate('RegistrarPalpite', { partidaId: matchId })
             }
             disabled={janela !== 'aberta'}
           />
