@@ -138,6 +138,7 @@ parou quando o jogo encerrou. A partida foi restaurada em seguida.
 | 16 | Linhas do ranking pareciam clicáveis e não eram | Sprint 2 | abrem o perfil público |
 | 17 | Busca de pessoas não abria com o teclado | Sprint 2 | foco automático |
 | 18 | Em Meus palpites, só o nome da partida respondia: o resto do card (placar final, seu palpite) não fazia nada, e nos apurados sem replay era o único ponto tocável | Sprint 2 | o card inteiro abre o detalhe; rever e cancelar continuam com o próprio toque, e o card não navega com a confirmação de cancelamento aberta |
+| 19 | Histórico de posições vazio para todos: o seed grava os palpites já apurados e só a apuração registra mudanças de posição | Sprint 2 | o seed refaz as apurações em ordem com a regra do `settlementService`; a pontuação final bate com a de cada usuário |
 
 Depois da troca de versão, um rastreador automático passou por 20 telas:
 tocou em cada elemento clicável e comparou a árvore de acessibilidade e os

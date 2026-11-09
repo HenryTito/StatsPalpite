@@ -11,6 +11,7 @@ const {
   Match,
   Prediction,
   RankingSnapshot,
+  RankingChange,
   Follow,
   PredictionLike,
   PredictionReaction,
@@ -254,6 +255,71 @@ async function seedSocial(users) {
   return { follows, likes };
 }
 
+/**
+ * Mudanças de posição (RF84) dos palpites já apurados pelo seed.
+ *
+ * O seed grava os palpites prontos, sem passar pela apuração, e só a apuração
+ * registra mudanças de posição. Sem isto, o histórico de posições abria vazio
+ * para todo mundo. Aqui as partidas são refeitas em ordem cronológica, com a
+ * mesma regra do settlementService: o ranking antes e depois de cada partida,
+ * desempatado pela antiguidade da conta, e uma linha para cada usuário que
+ * mudou de posição ou de pontos, inclusive quem foi ultrapassado.
+ */
+async function seedRankingChanges(users) {
+  await RankingChange.destroy({ where: { userId: users.map((user) => user.id) } });
+
+  const settled = await Prediction.findAll({
+    attributes: ['userId', 'matchId', 'pointsAwarded', 'settledAt'],
+    where: { userId: users.map((user) => user.id), status: ['won', 'lost'] },
+    order: [
+      ['settledAt', 'ASC'],
+      ['matchId', 'ASC'],
+    ],
+  });
+
+  // Agrupa por partida mantendo a ordem de apuração.
+  const byMatch = new Map();
+  for (const prediction of settled) {
+    if (!byMatch.has(prediction.matchId)) {
+      byMatch.set(prediction.matchId, { settledAt: prediction.settledAt, credits: [] });
+    }
+    byMatch.get(prediction.matchId).credits.push(prediction);
+  }
+
+  const points = new Map(users.map((user) => [user.id, 0]));
+  const rank = () =>
+    new Map(
+      [...users]
+        .sort((a, b) => points.get(b.id) - points.get(a.id) || a.createdAt - b.createdAt)
+        .map((user, index) => [user.id, { position: index + 1, points: points.get(user.id) }]),
+    );
+
+  const changes = [];
+  for (const [matchId, { settledAt, credits }] of byMatch) {
+    const before = rank();
+    for (const prediction of credits) {
+      points.set(prediction.userId, points.get(prediction.userId) + (prediction.pointsAwarded ?? 0));
+    }
+    const after = rank();
+    after.forEach((now, userId) => {
+      const previous = before.get(userId);
+      if (previous.position === now.position && previous.points === now.points) return;
+      changes.push({
+        userId,
+        matchId,
+        previousPosition: previous.position,
+        newPosition: now.position,
+        pointsBefore: previous.points,
+        pointsAfter: now.points,
+        createdAt: settledAt,
+      });
+    });
+  }
+
+  if (changes.length) await RankingChange.bulkCreate(changes);
+  return changes.length;
+}
+
 async function run() {
   logger.info('seed: sincronizando catálogo pelo motor de ingestão');
   const from = new Date();
@@ -278,7 +344,10 @@ async function run() {
   logger.info('seed: gravando histórico de ranking');
   const history = await seedRankingHistory(users);
 
-  return { ingestion, users: users.length, predictions, social, history };
+  logger.info('seed: gravando mudanças de posição');
+  const rankingChanges = await seedRankingChanges(users);
+
+  return { ingestion, users: users.length, predictions, social, history, rankingChanges };
 }
 
 if (require.main === module) {
@@ -297,4 +366,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { run, seedSocial, DEMO_PASSWORD, DEMO_USERS };
+module.exports = { run, seedSocial, seedRankingChanges, DEMO_PASSWORD, DEMO_USERS };
