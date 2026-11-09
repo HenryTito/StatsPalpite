@@ -85,6 +85,12 @@ function horarioDe(match: MatchSummary, kickoff: Date, formatters: PartidaFormat
     if (!countdown.started && countdown.totalSeconds < 86400) {
       return formatters.t('home.startsIn', { time: countdown.label });
     }
+    // Mais de um dia à frente (a lista de próximos jogos): só a hora deixaria
+    // "20:00" sem dizer de que dia.
+    if (!countdown.started) {
+      const formatDate = formatters.formatDate ?? formatDatePtBr;
+      return `${formatDate(kickoff, DATA_CURTA)} · ${formatters.formatTime(kickoff)}`;
+    }
   }
 
   return formatters.formatTime(kickoff);

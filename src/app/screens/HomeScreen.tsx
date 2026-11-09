@@ -49,9 +49,11 @@ export function HomeScreen() {
       setMatches(response.matches);
       setError(null);
 
-      // Sem filtro e sem jogo hoje, uma tela vazia não ajuda ninguém: mostra
-      // o que vem pela frente, deixando claro que não é de hoje.
-      if (!response.matches.length && activeCount === 0) {
+      // Sem filtro e sem jogo de hoje que ainda aceite palpite, mostra o que vem
+      // pela frente. Antes só valia para dia vazio: num dia em que todos os
+      // jogos já tinham acabado, a Home não tinha onde palpitar.
+      const algumAberto = response.matches.some((match) => match.status === 'scheduled');
+      if (!algumAberto && activeCount === 0) {
         const next = await matchRepository.list({ status: 'scheduled', limit: 10 });
         setUpcoming(next.matches);
       } else {
@@ -209,9 +211,13 @@ export function HomeScreen() {
               <Text style={styles.emptyTitle}>
                 {activeCount > 0 ? t('filters.noResults') : t('home.noMatchesToday')}
               </Text>
-              {upcoming.length > 0 ? (
-                <Text style={styles.emptyHint}>{t('home.upcomingHint')}</Text>
-              ) : null}
+            </View>
+          ) : null}
+
+          {upcoming.length > 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>{t('home.upcomingTitle')}</Text>
+              <Text style={styles.emptyHint}>{t('home.upcomingHint')}</Text>
             </View>
           ) : null}
 

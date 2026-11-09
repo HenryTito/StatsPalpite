@@ -48,12 +48,13 @@ describe('toPartida', () => {
     expect(partida.horario).toMatch(/^em /);
   });
 
-  it('mostra o horário quando falta mais de um dia', () => {
+  it('mostra data e horário quando falta mais de um dia', () => {
     const partida = toPartida(
       buildMatch({ kickoffAt: new Date(Date.now() + 3 * 86400_000).toISOString() }),
     );
     expect(partida.horario).not.toMatch(/^em /);
-    expect(partida.horario).toMatch(/\d{2}:\d{2}/);
+    // Sem a data, a lista de próximos jogos mostraria "20:00" sem dizer o dia.
+    expect(partida.horario).toMatch(/^\d{2} de .+ · \d{2}:\d{2}$/);
   });
 
   it('mostra data e hora na partida encerrada', () => {

@@ -108,7 +108,8 @@ export const partidaStrings = {
     },
     home: {
       noMatchesToday: 'Nenhum jogo hoje',
-      upcomingHint: 'Próximos jogos marcados:',
+      upcomingTitle: 'Próximos jogos',
+      upcomingHint: 'Estes ainda aceitam palpite.',
       updatedAt: 'Atualizado às {{time}}',
       multiple: 'Palpite múltiplo',
       multipleHint: 'Até 10 partidas de uma vez',
@@ -218,7 +219,8 @@ export const partidaStrings = {
     },
     home: {
       noMatchesToday: 'No matches today',
-      upcomingHint: 'Next scheduled matches:',
+      upcomingTitle: 'Upcoming matches',
+      upcomingHint: 'These still accept picks.',
       updatedAt: 'Updated at {{time}}',
       multiple: 'Multiple pick',
       multipleHint: 'Up to 10 matches at once',
