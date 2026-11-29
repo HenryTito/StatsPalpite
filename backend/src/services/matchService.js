@@ -246,31 +246,47 @@ async function summarize(match) {
  */
 async function listMatches({
   date,
+  from,
+  to,
   leagueId,
+  leagueIds,
   teamId,
   status,
+  statuses,
+  ids,
+  order = 'kickoff_asc',
   tzOffset = 0,
   limit = 50,
   offset = 0,
 } = {}) {
-  const hasOtherFilter = Boolean(leagueId || teamId || status);
+  const hasOtherFilter = Boolean(
+    leagueId || teamId || status || statuses?.length || ids?.length || from || to,
+  );
   const where = {};
   let day = null;
 
-  if (date || !hasOtherFilter) {
+  if (from || to) {
+    // RF16: intervalo de dias locais, inclusivo nas duas pontas.
+    where.kickoffAt = {};
+    if (from) where.kickoffAt[Op.gte] = localDayRange(from, tzOffset).start;
+    if (to) where.kickoffAt[Op.lt] = localDayRange(to, tzOffset).end;
+  } else if (date || !hasOtherFilter) {
     const range = localDayRange(date ?? null, tzOffset);
     where.kickoffAt = { [Op.gte]: range.start, [Op.lt]: range.end };
     day = range.day;
   }
 
   if (leagueId) where.leagueId = leagueId;
+  else if (leagueIds?.length) where.leagueId = { [Op.in]: leagueIds };
   if (status) where.status = status;
+  else if (statuses?.length) where.status = { [Op.in]: statuses };
+  if (ids?.length) where.id = { [Op.in]: ids };
   if (teamId) where[Op.or] = [{ homeTeamId: teamId }, { awayTeamId: teamId }];
 
   const { rows, count } = await Match.findAndCountAll({
     where,
     include: MATCH_INCLUDES,
-    order: [['kickoffAt', 'ASC']],
+    order: [['kickoffAt', order === 'kickoff_desc' ? 'DESC' : 'ASC']],
     limit: Math.min(Number(limit) || 50, 100),
     offset: Number(offset) || 0,
     distinct: true,

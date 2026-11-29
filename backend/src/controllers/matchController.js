@@ -10,9 +10,26 @@ const socialService = require('../services/socialService');
 const statsService = require('../services/statsService');
 const { isoDate, offset } = require('../utils/validators');
 
+const MATCH_STATUSES = ['scheduled', 'live', 'finished', 'postponed', 'cancelled'];
+
+/** Lista separada por vírgula na query (`a,b,c`), validada item a item. */
+const csvList = (item, max) =>
+  z
+    .string()
+    .transform((value) => value.split(',').map((part) => part.trim()).filter(Boolean))
+    .pipe(z.array(item).min(1).max(max));
+
 const schemas = {
   list: z.object({
     date: isoDate.optional(),
+    // RF16, filtro avançado: intervalo de dias, várias situações e ligas,
+    // partidas específicas (favoritas) e ordenação.
+    from: isoDate.optional(),
+    to: isoDate.optional(),
+    statuses: csvList(z.enum(MATCH_STATUSES), MATCH_STATUSES.length).optional(),
+    leagueIds: csvList(z.string().uuid(), 50).optional(),
+    ids: csvList(z.string().uuid(), 100).optional(),
+    order: z.enum(['kickoff_asc', 'kickoff_desc']).optional(),
     leagueId: z.string().uuid().optional(),
     teamId: z.string().uuid().optional(),
     status: z.enum(['scheduled', 'live', 'finished', 'postponed', 'cancelled']).optional(),
