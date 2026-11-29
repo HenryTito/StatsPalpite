@@ -3,7 +3,7 @@
 const request = require('supertest');
 
 const { createApp } = require('../../src/app');
-const { sequelize, User, RefreshToken, PasswordReset } = require('../../src/models');
+const { sequelize, User, RefreshToken, PasswordReset, AuditLog } = require('../../src/models');
 const { resetDatabase } = require('../helpers/database');
 
 const app = createApp();
@@ -150,6 +150,19 @@ describe('POST /auth/login', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.accessToken).toEqual(expect.any(String));
+  });
+
+  it('registra na auditoria quem entrou (RF25), e não "anônimo"', async () => {
+    await AuditLog.destroy({ where: {} });
+    const response = await request(app)
+      .post(`${API}/auth/login`)
+      .send({ email: 'novo@statspalpite.app', password: 'Palpite123' });
+    expect(response.status).toBe(200);
+
+    // A gravação acontece depois de a resposta sair.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const row = await AuditLog.findOne({ where: { action: 'auth.login' } });
+    expect(row.userId).toBe(response.body.user.id);
   });
 
   it('recusa senha errada', async () => {

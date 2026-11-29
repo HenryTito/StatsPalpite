@@ -41,7 +41,10 @@ const schemas = {
 
 async function register(req, res, next) {
   try {
-    res.status(201).json(await authService.register(req.body));
+    const session = await authService.register(req.body);
+    // A rota ainda não tem req.user; a auditoria (RF25) lê daqui quem entrou.
+    req.auditUserId = session.user?.id ?? null;
+    res.status(201).json(session);
   } catch (error) {
     next(error);
   }
@@ -49,7 +52,9 @@ async function register(req, res, next) {
 
 async function login(req, res, next) {
   try {
-    res.json(await authService.login(req.body));
+    const session = await authService.login(req.body);
+    req.auditUserId = session.user?.id ?? null;
+    res.json(session);
   } catch (error) {
     next(error);
   }

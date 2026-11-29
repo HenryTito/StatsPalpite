@@ -16,7 +16,8 @@ function audit(action, resourceResolver = null) {
       if (res.statusCode >= 400) return;
 
       AuditLog.create({
-        userId: req.user?.id ?? null,
+        // Login e cadastro ainda não têm req.user: o controller informa em auditUserId.
+        userId: req.user?.id ?? req.auditUserId ?? null,
         action,
         resource: resourceResolver ? resourceResolver(req) : req.originalUrl,
         ipAddress: req.ip,
