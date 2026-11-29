@@ -9,7 +9,7 @@
  *  - onAcc sobre brand:      3,7:1  (título de 20pt da faixa, AA para texto grande)
  *  - ok sobre sur:           5,8:1
  */
-export const colors = {
+export const darkColors = {
   /** Fundo da aplicacao, fora da superficie das telas. */
   bg: '#0D0D0D',
   /** Superficie primaria das telas. */
@@ -72,6 +72,82 @@ export const colors = {
   bd: '#2B2B2B',
   /** Borda de maior contraste. */
   bd2: '#3D3D3D',
-} as const;
+};
 
-export type ColorToken = keyof typeof colors;
+export type ColorToken = keyof typeof darkColors;
+export type Palette = Record<ColorToken, string>;
+
+/**
+ * Tema claro (RF26). Os mesmos papéis do escuro, com os tons ajustados para
+ * fundo branco: o laranja de assinatura (#FF6B00) dá só 2,9:1 sobre branco,
+ * então texto e ícone de destaque usam um laranja queimado. Contraste
+ * conferido em tests/core/themeLight.test.ts:
+ *  - acc sobre sur2:         6,1:1
+ *  - onAcc sobre accStrong:  5,2:1
+ *  - onBrand sobre brand:    4,1:1 (título grande da faixa)
+ *  - ink3 sobre bg:          4,5:1
+ *  - ok sobre okBg:          4,8:1
+ */
+export const lightColors: Palette = {
+  bg: '#ECECEC',
+  sur: '#F7F7F7',
+  sur2: '#FFFFFF',
+
+  ink: '#141414',
+  ink2: '#4D4D4D',
+  ink3: '#6B6B6B',
+
+  acc: '#A84300',
+  accStrong: '#B84A00',
+  accBg: '#FFE9D9',
+  accLine: '#F2B48A',
+
+  brand: '#D45400',
+  onBrand: '#FFFFFF',
+
+  ok: '#006E3C',
+  okBg: '#DDF3E8',
+
+  warn: '#7A5000',
+  warnBg: '#FFF1D1',
+
+  dan: '#B3261E',
+  danBg: '#FBE3E1',
+  danStrong: '#B3261E',
+
+  admin: '#5B48C2',
+  adminBg: '#ECE8FB',
+
+  onAcc: '#FFFFFF',
+
+  // O gramado é o mesmo nos dois temas: é uma ilustração, não superfície.
+  field: '#2E9E4F',
+  fieldStripe: '#36A757',
+  fieldLine: '#E8F5EC',
+  fieldChip: '#1B5E2F',
+
+  bd: '#DADADA',
+  bd2: '#C4C4C4',
+};
+
+export type ColorScheme = 'dark' | 'light';
+
+/**
+ * Paleta em uso. É um objeto mutável de propósito: os estilos das telas são
+ * criados com StyleSheet.create no carregamento de cada módulo, lendo
+ * `colors.x`. O Bootstrap (src/app/Bootstrap.tsx) aplica a paleta escolhida
+ * ANTES de carregar qualquer tela, então todos os estilos já nascem no tema
+ * certo, sem reescrever as telas para ler um contexto.
+ */
+export const colors: Palette = { ...darkColors };
+
+let currentScheme: ColorScheme = 'dark';
+
+export function applyColorScheme(scheme: ColorScheme): void {
+  currentScheme = scheme;
+  Object.assign(colors, scheme === 'light' ? lightColors : darkColors);
+}
+
+export function currentColorScheme(): ColorScheme {
+  return currentScheme;
+}

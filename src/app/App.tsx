@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './navigation/RootNavigator';
 import { I18nProvider } from '../core/i18n';
 import { initSentry } from '../core/observability/sentry';
-import { colors } from '../core/theme';
+import { colors, currentColorScheme } from '../core/theme';
 import { ErrorBoundary } from '../core/ui';
 import { SessionProvider } from '../modules/auth/SessionContext';
 import { MatchFilterProvider } from '../modules/partidas/FilterContext';
@@ -17,7 +17,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
+        <StatusBar style={currentColorScheme() === 'light' ? 'dark' : 'light'} />
         <ErrorBoundary>
           <I18nProvider>
             <SessionProvider>

@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
-import App from './src/app/App';
+// A raiz é o Bootstrap, não o App: ele aplica o tema salvo antes de carregar
+// as telas (veja src/app/Bootstrap.tsx).
+import { Bootstrap } from './src/app/Bootstrap';
 
-registerRootComponent(App);
+registerRootComponent(Bootstrap);

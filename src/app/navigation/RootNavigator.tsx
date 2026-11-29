@@ -1,12 +1,17 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type Theme,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View } from 'react-native';
 
 import { TabBar } from './TabBar';
 import { lazyScreen } from './lazy';
 import type { RootStackParamList, TabParamList } from './types';
-import { colors } from '../../core/theme';
+import { colors, currentColorScheme } from '../../core/theme';
 import { useSession } from '../../modules/auth/SessionContext';
 // Telas do caminho crítico: entram direto no arranque.
 import { HomeScreen } from '../screens/HomeScreen';
@@ -90,10 +95,13 @@ const PerfilUsuarioScreen = lazyScreen(() =>
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
+// Avaliado depois de o Bootstrap aplicar a paleta (RF26).
+const baseTheme = currentColorScheme() === 'light' ? DefaultTheme : DarkTheme;
 const navigationTheme: Theme = {
-  ...DarkTheme,
+  ...baseTheme,
+  dark: currentColorScheme() !== 'light',
   colors: {
-    ...DarkTheme.colors,
+    ...baseTheme.colors,
     primary: colors.acc,
     background: colors.bg,
     card: colors.sur,
