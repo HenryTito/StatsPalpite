@@ -1,5 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { PredictionAudioInfo } from '../../../core/api/complementares';
@@ -23,14 +23,22 @@ export function AudioPlayerButton({ audio }: { audio: PredictionAudioInfo }) {
   const status = useAudioPlayerStatus(player);
   const seconds = Math.max(1, Math.round(audio.durationMs / 1000));
 
-  // Primeiro toque: assim que o arquivo carrega, toca.
+  // Primeiro toque: assim que o arquivo carrega, toca. Só uma vez: ao chegar
+  // ao fim o player recarrega a faixa (isLoaded volta a true com currentTime 0),
+  // e sem esta trava o áudio recomeçava sozinho, em loop.
+  const autoplayed = useRef(false);
   useEffect(() => {
-    if (source && status.isLoaded && !status.playing && status.currentTime === 0) player.play();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, status.isLoaded]);
+    if (!source || !status.isLoaded || autoplayed.current) return;
+    autoplayed.current = true;
+    player.play();
+  }, [player, source, status.isLoaded]);
 
+  // No Android o player segue "tocando" depois do fim da faixa: sem pausar, o
+  // botão ficava em "Pausar" para sempre. Pausa e volta ao início.
   useEffect(() => {
-    if (status.didJustFinish) player.seekTo(0);
+    if (!status.didJustFinish) return;
+    player.pause();
+    player.seekTo(0).catch(() => undefined);
   }, [player, status.didJustFinish]);
 
   const toggle = async () => {

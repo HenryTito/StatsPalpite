@@ -30,16 +30,37 @@ const FORMATS = {
   'audio/3gpp': '3gp',
 };
 
-/** Assinatura do arquivo. O tipo declarado pelo cliente não basta. */
-function looksLikeAudio(buffer) {
-  if (!buffer || buffer.length < 12) return false;
+/**
+ * Formato real do arquivo, pela assinatura. O tipo declarado pelo cliente não
+ * basta: o Android grava AAC dentro de um contêiner MP4 e o `expo-file-system`
+ * declara `audio/mpeg` pela extensão. Servir um MP4 como `audio/mpeg` faz o
+ * player recusar o arquivo, então o que se guarda e se serve é o detectado.
+ *
+ * @returns {{mimeType: string, extension: string} | null}
+ */
+function detectFormat(buffer) {
+  if (!buffer || buffer.length < 12) return null;
   const ascii = (start, end) => buffer.subarray(start, end).toString('latin1');
-  if (ascii(4, 8) === 'ftyp') return true; // MP4/M4A/3GP
-  if (ascii(0, 3) === 'ID3') return true; // MP3 com tag
-  if (ascii(0, 4) === 'OggS') return true;
-  if (buffer.readUInt32BE(0) === 0x1a45dfa3) return true; // WebM/Matroska
-  // Quadro MPEG/ADTS: 11 bits de sincronia ligados.
-  return buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0;
+  if (ascii(4, 8) === 'ftyp') {
+    // Marcas 3GPP têm seu próprio tipo; o resto (mp42, M4A, isom) é MP4.
+    if (ascii(8, 11) === '3gp') return { mimeType: 'audio/3gpp', extension: '3gp' };
+    return { mimeType: 'audio/mp4', extension: 'm4a' };
+  }
+  if (ascii(0, 3) === 'ID3') return { mimeType: 'audio/mpeg', extension: 'mp3' };
+  if (ascii(0, 4) === 'OggS') return { mimeType: 'audio/ogg', extension: 'ogg' };
+  if (buffer.readUInt32BE(0) === 0x1a45dfa3) return { mimeType: 'audio/webm', extension: 'webm' };
+  // Quadro MPEG/ADTS: 11 bits de sincronia ligados. Camada 00 é ADTS (AAC).
+  if (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0) {
+    const isAdts = (buffer[1] & 0x06) === 0;
+    return isAdts
+      ? { mimeType: 'audio/aac', extension: 'aac' }
+      : { mimeType: 'audio/mpeg', extension: 'mp3' };
+  }
+  return null;
+}
+
+function looksLikeAudio(buffer) {
+  return detectFormat(buffer) !== null;
 }
 
 function present(audio) {
@@ -70,8 +91,8 @@ async function attach(userId, predictionId, file, durationMs) {
       code: 'AUDIO_MISSING',
     });
   }
-  const extension = FORMATS[file.mimetype];
-  if (!extension || !looksLikeAudio(file.buffer)) {
+  const detected = detectFormat(file.buffer);
+  if (!FORMATS[file.mimetype] || !detected) {
     throw AppError.unprocessable('Formato de áudio não aceito', {
       code: 'AUDIO_FORMAT',
       details: { accepted: Object.keys(FORMATS) },
@@ -87,10 +108,11 @@ async function attach(userId, predictionId, file, durationMs) {
     });
   }
 
+  const { mimeType, extension } = detected;
   const storage = getStorageProvider();
   // Nome novo a cada envio: um player com o arquivo antigo em cache não toca o errado.
   const key = `audios/${predictionId}-${crypto.randomBytes(6).toString('hex')}.${extension}`;
-  await storage.put(key, file.buffer, { contentType: file.mimetype });
+  await storage.put(key, file.buffer, { contentType: mimeType });
 
   const previous = await PredictionAudio.findOne({ where: { predictionId } });
   const oldKey = previous?.storageKey ?? null;
@@ -99,7 +121,7 @@ async function attach(userId, predictionId, file, durationMs) {
     if (previous) {
       audio = await previous.update({
         storageKey: key,
-        mimeType: file.mimetype,
+        mimeType,
         sizeBytes: file.buffer.length,
         durationMs,
       });
@@ -108,7 +130,7 @@ async function attach(userId, predictionId, file, durationMs) {
         predictionId,
         userId,
         storageKey: key,
-        mimeType: file.mimetype,
+        mimeType,
         sizeBytes: file.buffer.length,
         durationMs,
       });
@@ -164,4 +186,4 @@ async function decorate(items) {
   return items.map((item) => ({ ...item, audio: byPrediction.get(item.id) ?? null }));
 }
 
-module.exports = { FORMATS, looksLikeAudio, attach, getForStreaming, remove, decorate, present };
+module.exports = { FORMATS, detectFormat, looksLikeAudio, attach, getForStreaming, remove, decorate, present };

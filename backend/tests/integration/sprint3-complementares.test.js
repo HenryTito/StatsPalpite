@@ -270,6 +270,17 @@ describe('áudio do palpite (RF50)', () => {
       .attach('audio', buffer, { filename: 'voz.m4a', contentType: type });
   }
 
+  it('guarda o tipo pela assinatura quando o cliente declara outro (MP4 como audio/mpeg)', async () => {
+    // Caso real do Android: o expo-file-system declara audio/mpeg pela extensão,
+    // mas o arquivo é AAC num contêiner MP4. Servir como audio/mpeg quebra o player.
+    const resposta = await enviar(ana, { type: 'audio/mpeg' });
+    expect(resposta.status).toBe(201);
+    expect(resposta.body.mimeType).toBe('audio/mp4');
+
+    const tocado = await request(app).get(`${API}/predictions/${palpite.id}/audio`).set(auth(bia));
+    expect(tocado.headers['content-type']).toBe('audio/mp4');
+  });
+
   it('grava, devolve e toca o áudio de quem palpitou', async () => {
     const resposta = await enviar(ana);
     expect(resposta.status).toBe(201);

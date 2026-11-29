@@ -82,12 +82,10 @@ export const audioRepository = {
     withFreshToken(async (accessToken) => {
       const form = new FormData();
       form.append('durationMs', String(Math.round(durationMs)));
-      // O React Native aceita {uri, name, type} como arquivo no FormData.
-      form.append('audio', {
-        uri: fileUri,
-        name: 'palpite.m4a',
-        type: 'audio/mp4',
-      } as unknown as Blob);
+      // O fetch do SDK 56 não aceita mais {uri, name, type} no FormData
+      // ("Unsupported FormDataPart implementation"): o arquivo precisa ser um
+      // Blob, e o File do expo-file-system é um.
+      form.append('audio', new File(fileUri), 'palpite.m4a');
       const response = await fetch(`${apiConfig.baseUrl}/predictions/${predictionId}/audio`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}` },
