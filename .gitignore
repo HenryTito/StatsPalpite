@@ -18,3 +18,8 @@ ios/
 node_modules/
 vendor/bundle/
 web-build/
+
+# Credenciais (Firebase, chaves privadas, certificados)
+backend/secrets/
+google-services.json
+*.pem
