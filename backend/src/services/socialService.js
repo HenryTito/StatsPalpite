@@ -11,6 +11,7 @@ const {
   Match,
 } = require('../models');
 const AppError = require('../utils/AppError');
+const audioService = require('./audioService');
 const predictionService = require('./predictionService');
 
 /**
@@ -140,7 +141,9 @@ async function getFeed(userId, { limit = FEED_LIMIT, before = null } = {}) {
     predictions.map((prediction) => prediction.id),
     userId,
   );
-  return { following: ids.length, items: predictions.map((p) => presentPublic(p, counters)) };
+  // RF50: quem gravou áudio no palpite aparece com o botão de ouvir.
+  const items = await audioService.decorate(predictions.map((p) => presentPublic(p, counters)));
+  return { following: ids.length, items };
 }
 
 /** RF72: modo espectador — o que cada pessoa seguida palpitou nesta partida. */
@@ -157,7 +160,8 @@ async function getFollowingPredictionsForMatch(userId, matchId) {
     predictions.map((prediction) => prediction.id),
     userId,
   );
-  return { following: ids.length, items: predictions.map((p) => presentPublic(p, counters)) };
+  const items = await audioService.decorate(predictions.map((p) => presentPublic(p, counters)));
+  return { following: ids.length, items };
 }
 
 async function findVisiblePrediction(predictionId) {

@@ -2,8 +2,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 
+import { PalpiteAoVivo } from './aovivo/PalpiteAoVivo';
 import { eventosParaTimeline } from './partida/eventos';
 import { ApiError } from '../../core/api/ApiError';
+import type { LivePickChoice, LivePickTally } from '../../core/api/complementares';
 import type { MatchTimeline } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
 import { useI18n } from '../../core/i18n';
@@ -18,6 +20,8 @@ import {
   TopBar,
 } from '../../core/ui';
 import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { livePickRepository } from '../../infrastructure/repositories/complementaresRepositories';
+import { useCanalAoVivo } from '../../modules/aovivo/useCanalAoVivo';
 import { proximaConsulta, rotuloMinuto } from '../../modules/partidas/domain/linhaDoTempo';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -29,6 +33,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PartidaAoVivo'>;
  * O ritmo vem do servidor (`pollAfterSeconds`): aperta na reta final, afrouxa
  * antes do jogo e para quando ele acaba. Em segundo plano o app não consulta;
  * ao voltar, consulta na hora e retoma o ritmo.
+ *
+ * Sprint 3 (RF51): com o canal WebSocket aberto, o placar e os lances chegam
+ * empurrados pelo servidor e o polling para. Se o canal cai, o polling volta.
  */
 export function PartidaAoVivoScreen({ navigation, route }: Props) {
   const { t } = useI18n();
@@ -50,6 +57,8 @@ export function PartidaAoVivoScreen({ navigation, route }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ativo = useRef(AppState.currentState === 'active');
   const montado = useRef(true);
+  /** Com o canal ao vivo aberto, nenhuma consulta agenda a próxima. */
+  const tempoReal = useRef(false);
   /** Último intervalo sugerido, para retomar o ritmo ao voltar do segundo plano. */
   const ultimoIntervalo = useRef<number | null>(null);
 
@@ -76,10 +85,41 @@ export function PartidaAoVivoScreen({ navigation, route }: Props) {
       if (montado.current) setCarregando(false);
     }
     ultimoIntervalo.current = intervalo;
+    if (tempoReal.current) return;
     const espera = proximaConsulta(intervalo, ativo.current);
     setProxima(espera);
     if (espera !== null) timer.current = setTimeout(consultar, espera);
   }, [matchId]);
+
+  const canal = useCanalAoVivo(matchId);
+  const emTempoReal = canal.status === 'conectado';
+  const [picksRest, setPicksRest] = useState<LivePickTally | null>(null);
+  const [erroPalpite, setErroPalpite] = useState<string | null>(null);
+
+  // Canal aberto: o servidor empurra as mudanças e o polling para. Canal caiu: volta.
+  useEffect(() => {
+    tempoReal.current = emTempoReal;
+    if (emTempoReal) {
+      limpar();
+      setProxima(null);
+    } else if (canal.status === 'desconectado' && montado.current) {
+      consultar();
+      livePickRepository
+        .tally(matchId)
+        .then((tally) => montado.current && setPicksRest(tally))
+        .catch(() => undefined);
+    }
+  }, [canal.status, consultar, emTempoReal, matchId]);
+
+  const palpitarAoVivo = async (pick: LivePickChoice) => {
+    setErroPalpite(null);
+    if (canal.palpitar(pick)) return;
+    try {
+      setPicksRest(await livePickRepository.pick(matchId, pick));
+    } catch (caught) {
+      setErroPalpite(caught instanceof ApiError ? (caught.code ?? 'failed') : 'failed');
+    }
+  };
 
   useEffect(() => {
     montado.current = true;
@@ -91,6 +131,7 @@ export function PartidaAoVivoScreen({ navigation, route }: Props) {
       ativo.current = agoraAtivo;
       if (agoraAtivo) {
         // Voltou para a tela: atualiza já, sem esperar o resto do intervalo.
+        // (Com o canal aberto, o efeito acima volta a parar o polling.)
         consultar();
       } else {
         limpar();
@@ -106,9 +147,12 @@ export function PartidaAoVivoScreen({ navigation, route }: Props) {
   }, [consultar]);
 
   const data = detalhe.data;
-  const placar = timeline?.score ?? data?.score;
-  const status = timeline?.status ?? data?.status;
-  const minuto = timeline?.minute ?? data?.minute ?? null;
+  // O canal, quando aberto, tem o estado mais novo; o polling cobre o resto.
+  const atual = (emTempoReal ? canal.timeline : null) ?? timeline;
+  const placar = atual?.score ?? data?.score;
+  const status = atual?.status ?? data?.status;
+  const minuto = atual?.minute ?? data?.minute ?? null;
+  const picks = emTempoReal ? canal.picks : picksRest;
 
   const faixa =
     status === 'live'
@@ -144,11 +188,23 @@ export function PartidaAoVivoScreen({ navigation, route }: Props) {
                 {data?.awayTeam?.name ?? ''}
               </Text>
             </View>
-            <Text style={styles.polling}>
-              {proxima !== null
-                ? t('timeline.nextUpdate', { seconds: Math.round(proxima / 1000) })
-                : t('timeline.paused')}
-            </Text>
+            {emTempoReal ? (
+              <View style={styles.realtime}>
+                <View style={styles.realtimeDot} />
+                <Text style={styles.realtimeText}>{t('live.realtime')}</Text>
+              </View>
+            ) : (
+              <Text style={styles.polling}>
+                {proxima !== null
+                  ? t('timeline.nextUpdate', { seconds: Math.round(proxima / 1000) })
+                  : t('timeline.paused')}
+              </Text>
+            )}
+            {canal.status === 'desconectado' && status === 'live' ? (
+              <Text style={styles.polling} onPress={canal.reconectar}>
+                {t('live.fallback')} · {t('live.reconnect')}
+              </Text>
+            ) : null}
           </View>
         </>
       }
@@ -163,17 +219,27 @@ export function PartidaAoVivoScreen({ navigation, route }: Props) {
         </BottomBar>
       }
     >
+      {status === 'live' || picks?.total ? (
+        <PalpiteAoVivo
+          homeTeam={data?.homeTeam?.name ?? ''}
+          awayTeam={data?.awayTeam?.name ?? ''}
+          picks={picks}
+          enabled={status === 'live'}
+          onPick={palpitarAoVivo}
+          error={erroPalpite ?? canal.erro}
+        />
+      ) : null}
       <SectionTitle>{t('timeline.events_title')}</SectionTitle>
       <AsyncBoundary
-        loading={carregando}
-        error={erro}
-        hasData={timeline !== null}
+        loading={carregando && !atual}
+        error={atual ? null : erro}
+        hasData={atual !== null}
         onRetry={consultar}
       >
-        {timeline ? (
+        {atual ? (
           <Timeline
             // Mais recente no topo, como numa transmissão.
-            items={eventosParaTimeline([...timeline.events].reverse(), t)}
+            items={eventosParaTimeline([...atual.events].reverse(), t)}
             emptyMessage={t('timeline.empty')}
           />
         ) : null}
@@ -207,6 +273,9 @@ const styles = StyleSheet.create({
   team: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink2 },
   teamRight: { textAlign: 'right' },
   score: { fontSize: 40, fontWeight: '700', color: colors.ink, letterSpacing: -0.8 },
-  polling: { fontSize: 11, color: colors.ink3 },
+  polling: { fontSize: 11, color: colors.ink3, textAlign: 'center' },
+  realtime: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  realtimeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ok },
+  realtimeText: { fontSize: 11, color: colors.ok, fontWeight: '600' },
   content: { gap: spacing.lg, paddingBottom: spacing.xxxl },
 });

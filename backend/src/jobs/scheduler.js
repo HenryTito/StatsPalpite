@@ -1,10 +1,12 @@
 'use strict';
 
 const env = require('../config/env');
+const complementares = require('../config/complementares');
 const logger = require('../config/logger');
 const ingestionService = require('../services/ingestionService');
 const notificationEngine = require('../services/notificationEngine');
 const rankingService = require('../services/rankingService');
+const reportService = require('../services/reportService');
 const settlementService = require('../services/settlementService');
 const tipService = require('../services/tipService');
 
@@ -67,6 +69,16 @@ async function notify() {
   }
 }
 
+/** RF40: relatório semanal. Roda de hora em hora; só envia na janela da semana. */
+async function weeklyReports() {
+  try {
+    const result = await reportService.runDue();
+    if (result.sent) logger.info('relatórios semanais enviados', { sent: result.sent });
+  } catch (error) {
+    logger.error('job do relatório semanal falhou', { error: error.message });
+  }
+}
+
 function start() {
   stop();
   const { settleIntervalMinutes, syncIntervalMinutes, notifyIntervalMinutes } = env.jobs;
@@ -84,11 +96,17 @@ function start() {
     timers.push(setInterval(notify, notifyIntervalMinutes * 60000));
   }
 
+  const reportMinutes = complementares.report.checkIntervalMinutes;
+  if (reportMinutes > 0) {
+    timers.push(setInterval(weeklyReports, reportMinutes * 60000));
+  }
+
   timers.forEach((timer) => timer.unref());
   logger.info('jobs agendados', {
     settleIntervalMinutes,
     syncIntervalMinutes,
     notifyIntervalMinutes,
+    weeklyReportCheckMinutes: reportMinutes,
   });
 }
 
@@ -97,4 +115,4 @@ function stop() {
   timers = [];
 }
 
-module.exports = { start, stop, settleAndSnapshot, syncRecent, notify };
+module.exports = { start, stop, settleAndSnapshot, syncRecent, notify, weeklyReports };

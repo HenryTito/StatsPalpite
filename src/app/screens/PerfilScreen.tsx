@@ -19,6 +19,7 @@ import { rankingRepository } from '../../infrastructure/repositories/apiReposito
 import { useSession } from '../../modules/auth/SessionContext';
 import { useUnreadNotifications } from '../../modules/notifications/useUnreadNotifications';
 import type { RootStackParamList } from '../navigation/types';
+import { RelatorioSemanal } from './grupos/RelatorioSemanal';
 
 type ProfileLink = {
   icon: IconName;
@@ -34,7 +35,9 @@ type ProfileLink = {
     // Sprint 3 — offline/gamificação
     | 'Conquistas'
     | 'Pratica'
-    | 'Offline';
+    | 'Offline'
+    // Sprint 3 — complementares
+    | 'Grupos';
   badge?: number;
 };
 
@@ -62,6 +65,8 @@ export function PerfilScreen() {
     { icon: 'trophy', label: t('profileLinks.achievements'), route: 'Conquistas' },
     { icon: 'replay', label: t('profileLinks.practice'), route: 'Pratica' },
     { icon: 'lock', label: t('profileLinks.offline'), route: 'Offline' },
+    // Sprint 3 — complementares (RF23)
+    { icon: 'users', label: t('groups.entry'), route: 'Grupos' },
   ];
 
   const { data, loading, error, reload } = useAsync(
@@ -174,6 +179,9 @@ export function PerfilScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/* Sprint 3 — complementares (RF40) */}
+        <RelatorioSemanal />
 
         <SectionTitle style={styles.section}>{t('settings.language')}</SectionTitle>
         <View style={styles.languages}>

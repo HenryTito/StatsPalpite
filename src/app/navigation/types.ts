@@ -39,6 +39,9 @@ export type RootStackParamList = {
   // Sprint 3 — offline/gamificação
   Conquistas: undefined;
   Pratica: undefined;
+  // Sprint 3 — complementares
+  Grupos: undefined;
+  Grupo: { grupoId: string };
 };
 
 declare global {

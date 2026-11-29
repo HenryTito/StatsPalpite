@@ -6,6 +6,7 @@ import { useI18n } from '../../../core/i18n';
 import { colors, radius, spacing } from '../../../core/theme';
 import { AsyncBoundary, Badge, Button, SectionTitle } from '../../../core/ui';
 import { matchRepository } from '../../../infrastructure/repositories/apiRepositories';
+import { AudioPlayerButton } from '../social/AudioPlayerButton';
 
 type Props = {
   detail: MatchDetail;
@@ -60,6 +61,8 @@ export function SecaoSeguidos({ detail, onFindPeople }: Props) {
                 {palpite.justification ? (
                   <Text style={styles.justification}>“{palpite.justification}”</Text>
                 ) : null}
+                {/* Sprint 3 — complementares (RF50) */}
+                {palpite.audio ? <AudioPlayerButton audio={palpite.audio} /> : null}
               </View>
             ))
           )

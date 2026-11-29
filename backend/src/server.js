@@ -4,6 +4,7 @@ const { createApp } = require('./app');
 const env = require('./config/env');
 const logger = require('./config/logger');
 const scheduler = require('./jobs/scheduler');
+const liveChannel = require('./realtime/liveChannel');
 const { sequelize } = require('./models');
 
 async function start() {
@@ -20,12 +21,15 @@ async function start() {
     logger.info('API no ar', { port: env.port, env: env.nodeEnv });
   });
 
+  // RF51: canal WebSocket no mesmo servidor HTTP, em /api/v1/live.
+  liveChannel.attach(server);
   scheduler.start();
 
   // Encerramento limpo: para de aceitar conexões antes de fechar o pool.
   const shutdown = (signal) => async () => {
     logger.info('encerrando', { signal });
     scheduler.stop();
+    liveChannel.close();
     server.close(async () => {
       await sequelize.close();
       process.exit(0);

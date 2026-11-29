@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { AnalysisPanel } from './palpites/AnalysisPanel';
 import { BudgetBar } from './palpites/BudgetBar';
+import { GravadorAudio, type AudioGravado } from './palpites/GravadorAudio';
 import { Stepper } from './palpites/Stepper';
 import { mensagemDeErro } from './palpites/erroPalpite';
 import { ApiError } from '../../core/api/ApiError';
@@ -31,6 +32,7 @@ import { CachedNotice } from '../../modules/offline/CachedNotice';
 import { useOffline } from '../../modules/offline/OfflineContext';
 import { isStale } from '../../modules/offline/domain/sync';
 import { useMatchDetail } from '../../modules/offline/useMatchDetail';
+import { audioRepository } from '../../infrastructure/repositories/complementaresRepositories';
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import {
   ajustarPlacar,
@@ -67,6 +69,10 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
   const [placar, setPlacar] = useState<Placar | null>(null);
   const [avisoPlacar, setAvisoPlacar] = useState<string | null>(null);
   const [justificativa, setJustificativa] = useState('');
+  // RF50 (Sprint 3): áudio opcional, enviado depois que o palpite é salvo.
+  const [audio, setAudio] = useState<AudioGravado | null>(null);
+  /** Palpite já salvo cujo áudio falhou: confirmar de novo só reenvia o áudio. */
+  const [palpiteSalvo, setPalpiteSalvo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pontosAnalise, setPontosAnalise] = useState(pontos);
@@ -146,12 +152,31 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
       predictedScore: placar ?? undefined,
       justification: justificativa.trim() || undefined,
     };
+    let salvoId = palpiteSalvo;
     try {
-      if (semRede) {
+      // Sem rede, o palpite vai para a fila. O áudio não entra na fila: ele
+      // depende do palpite já existir no servidor (limitação documentada).
+      if (semRede && !salvoId) {
         await guardarParaDepois(input);
         return;
       }
-      await predictionRepository.create(input);
+      if (!salvoId) {
+        const criado = await predictionRepository.create(input);
+        salvoId = criado.id;
+      }
+      if (audio) {
+        try {
+          await audioRepository.upload(salvoId, audio.uri, audio.durationMs);
+        } catch (falha) {
+          setPalpiteSalvo(salvoId);
+          setErro(
+            t('audio.uploadFailed', {
+              reason: falha instanceof ApiError ? falha.message : t('common.error'),
+            }),
+          );
+          return;
+        }
+      }
       navigation.popTo('Tabs', { screen: 'MeusPalpites' });
     } catch (caught) {
       // O NetInfo pode dizer "conectado" com o servidor fora do alcance.
@@ -324,6 +349,7 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
             <Text style={styles.counter}>
               {justificativa.length}/{MAX_JUSTIFICATIVA}
             </Text>
+            <GravadorAudio value={audio} onChange={setAudio} />
 
             {(erro ?? avisoFechada) ? (
               <Text style={styles.erro}>{erro ?? avisoFechada}</Text>

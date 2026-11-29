@@ -15,7 +15,7 @@ dist/
 fastlane/Preview.html
 fastlane/report.xml
 ios/
-node_modules/
+node_modules
 vendor/bundle/
 web-build/
 

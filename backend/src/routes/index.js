@@ -15,6 +15,7 @@ const { authenticate, optionalAuthenticate, requireRole } = require('../middlewa
 const { audit } = require('../middlewares/auditLog');
 const { createAuthLimiter } = require('../middlewares/rateLimiters');
 const { validate } = require('../middlewares/validate');
+const { cacheResponse } = require('../middlewares/responseCache');
 
 const router = Router();
 
@@ -75,7 +76,12 @@ router.get(
 router.get('/auth/me', authenticate, authController.me);
 
 // Partidas — RF03, RF04, RF06, RF16, RF48
-router.get('/matches', validate({ query: matchController.schemas.list }), matchController.list);
+router.get(
+  '/matches',
+  validate({ query: matchController.schemas.list }),
+  cacheResponse({ ttlSeconds: 30, prefix: 'matches' }),
+  matchController.list,
+);
 router.get(
   '/matches/:id',
   validate({ params: matchController.schemas.detail }),
@@ -198,16 +204,25 @@ router.get(
 );
 router.get('/stats/me/accuracy', authenticate, statsController.accuracy);
 router.get('/stats/me/forecast', authenticate, statsController.forecast);
-router.get('/stats/community', statsController.community);
+router.get(
+  '/stats/community',
+  cacheResponse({ ttlSeconds: 60, prefix: 'community' }),
+  statsController.community,
+);
 router.get(
   '/stats/leagues/compare',
   validate({ query: statsController.schemas.leagues }),
   statsController.compareLeagues,
 );
-router.get('/tips/today', statsController.tip);
+router.get('/tips/today', cacheResponse({ ttlSeconds: 300, prefix: 'tip' }), statsController.tip);
 
 // Ranking — RF10, RF71, RF80
-router.get('/ranking', validate({ query: rankingController.schemas.list }), rankingController.list);
+router.get(
+  '/ranking',
+  validate({ query: rankingController.schemas.list }),
+  cacheResponse({ ttlSeconds: 30, prefix: 'ranking' }),
+  rankingController.list,
+);
 router.get('/ranking/me', authenticate, rankingController.myPosition);
 router.get(
   '/ranking/me/changes',
@@ -262,5 +277,10 @@ router.post(
 // Sprint 3 — offline/gamificação
 router.use(require('./gamification'));
 router.use(require('./sync'));
+// Sprint 3 — complementares (RF23, RF40, RF50, RF51)
+router.use(require('./groups'));
+router.use(require('./audio'));
+router.use(require('./reports'));
+router.use(require('./live'));
 
 module.exports = router;

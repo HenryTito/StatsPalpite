@@ -300,6 +300,8 @@ export type SocialCounters = {
 export type PublicPrediction = Prediction & {
   user: { id: string; username: string } | null;
   social: SocialCounters;
+  /** RF50 (Sprint 3): áudio de até 30 s gravado por quem palpitou. */
+  audio?: import('./complementares').PredictionAudioInfo | null;
 };
 
 export type PredictionReplay = {
