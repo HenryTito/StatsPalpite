@@ -9,7 +9,7 @@ Itens B076 a B086. Migration `20261201000200-sprint-3-offline-gamificacao.js`.
 | B076 | RF05 | `src/modules/offline/localDb.ts`, `matchCache.ts` (expo-sqlite) | Toda partida aberta é guardada com o detalhe completo, até 100 por usuário. Sem rede, `useMatchDetail` devolve a cópia, e o detalhe e o registro de palpite abrem. |
 | B077 | RF21 | `POST /sync` (`syncService`), `syncEngine.ts`, `domain/sync.ts` | Last-write-wins pelo horário da MUDANÇA no aparelho, não da chegada. Empate fica com quem já guardou. Relógio adiantado é limitado a +5 min. Exclusão vira tombstone. Testes unitários dos dois lados e 6 de integração. |
 | B078 | RF52 | `actionStore.ts`, `domain/queue.ts`, `OfflineContext.tsx`, `OfflineScreen` | Palpite sem rede (ou com o servidor fora do alcance) vai para a fila e é enviado quando a rede volta. Erro de rede ou 5xx: tenta de novo e para o lote no primeiro erro de rede. 4xx (regra de negócio): sai da fila e aparece em "Recusadas", com o motivo. Desiste depois de 8 tentativas. |
-| B079 | RF32 | `ConnectionBanner.tsx` + `ScreenBannerContext` no `Screen` | NetInfo: faixa "Sem conexão" em toda tela, com a contagem de pendências; tocar leva à tela Offline. Os botões que dependem de rede ficam desativados. |
+| B079 | RF32 | `ConnectionBanner.tsx` + `ScreenBannerContext` no `Screen` | NetInfo: faixa "Sem conexão" em toda tela, com a contagem de pendências; tocar leva à tela Offline. Na tela Offline, sincronizar, verificar e enviar a fila ficam desativados sem rede; no registro de palpite, o botão vira "Guardar para enviar depois". |
 | B080 | RF68 | `CachedNotice.tsx`, `domain/sync.isStale` | Cópia local com mais de 48 h: aviso, e o registro de palpite bloqueia o envio. O aviso da API para partidas não encerradas continua como estava. |
 | B084 | RF67 | `backupService.ts`, `domain/cipher.ts`, `domain/sha256.ts` | A cada 24 h (na abertura e na volta ao primeiro plano): histórico e fila cifrados em `documents/backups`, mantendo os 3 mais recentes. Chave de 32 bytes no SecureStore. HMAC verificado antes de restaurar. Testes: cifra/decifra, arquivo adulterado e chave errada recusados, agenda e poda. |
 | B085 | RF73 | `GET /sync/checksum`, `syncEngine.verifyIntegrity` | SHA-256 sobre os itens vivos em JSON canônico. App e servidor batem no mesmo vetor fixo (`2f2fd1a8…`), testado nos dois lados. Divergência dispara a sincronização forçada, em que o servidor é a referência, e confere de novo. |
@@ -62,7 +62,7 @@ botões de sincronizar, verificar a integridade, fazer backup e restaurar.
 
 1. **Banco:** `npx sequelize-cli db:migrate` no backend e reiniciar a API.
 2. **Conquistas:** Perfil → Conquistas. O henry, que já tem palpites, abre
-   com estreia, 10 palpites, primeiro acerto e centurião desbloqueados.
+   com várias desbloqueadas (estreia, 10 palpites, primeiro acerto, centurião, pódio).
 3. **Desafio do dia:** card com borda laranja no topo da Home, se houver jogo
    ainda não iniciado no dia UTC. Tocar abre a partida; depois de palpitar, o
    card mostra "Desafio aceito".
