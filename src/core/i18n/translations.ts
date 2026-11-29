@@ -1,11 +1,10 @@
+import { adminStrings } from './features/admin';
 import { palpiteStrings } from './features/palpite';
 import { partidaStrings } from './features/partida';
+import { personalizacaoStrings } from './features/personalizacao';
 import { rankingStrings } from './features/ranking';
 import { socialStrings } from './features/social';
 import { statsStrings } from './features/stats';
-// Sprint 3 — admin/personalização
-import { adminStrings } from './features/admin';
-import { personalizacaoStrings } from './features/personalizacao';
 
 /** Strings do app em português e inglês (RF75). */
 const base = {

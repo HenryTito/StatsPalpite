@@ -3,9 +3,15 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  useNavigation,
+  useNavigationContainerRef,
   type Theme,
 } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { TabBar } from './TabBar';
@@ -13,6 +19,11 @@ import { lazyScreen } from './lazy';
 import type { RootStackParamList, TabParamList } from './types';
 import { colors, currentColorScheme } from '../../core/theme';
 import { useSession } from '../../modules/auth/SessionContext';
+import { hasSeenOnboarding } from '../../modules/onboarding/onboarding';
+import {
+  onNavigationStateChange,
+  startScreenTimeReporter,
+} from '../../modules/telemetry/screenTimeReporter';
 // Telas do caminho crítico: entram direto no arranque.
 import { HomeScreen } from '../screens/HomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -92,6 +103,25 @@ const PerfilUsuarioScreen = lazyScreen(() =>
   import('../screens/PerfilUsuarioScreen').then((m) => ({ default: m.PerfilUsuarioScreen })),
 );
 
+// Sprint 3 — admin/personalização
+const LigasAcompanhadasScreen = lazyScreen(() =>
+  import('../screens/LigasAcompanhadasScreen').then((m) => ({
+    default: m.LigasAcompanhadasScreen,
+  })),
+);
+const OnboardingScreen = lazyScreen(() =>
+  import('../screens/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })),
+);
+const AdminRecursoScreen = lazyScreen(() =>
+  import('../screens/AdminRecursoScreen').then((m) => ({ default: m.AdminRecursoScreen })),
+);
+const AdminRegistroScreen = lazyScreen(() =>
+  import('../screens/AdminRegistroScreen').then((m) => ({ default: m.AdminRegistroScreen })),
+);
+const AdminCorrecaoScreen = lazyScreen(() =>
+  import('../screens/AdminCorrecaoScreen').then((m) => ({ default: m.AdminCorrecaoScreen })),
+);
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -111,6 +141,19 @@ const navigationTheme: Theme = {
 };
 
 function TabsNavigator() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  // RF33: o tutorial abre uma vez, na primeira entrada depois do login.
+  useEffect(() => {
+    let ativo = true;
+    hasSeenOnboarding().then((visto) => {
+      if (ativo && !visto) navigation.navigate('Onboarding');
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [navigation]);
+
   return (
     <Tab.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
       <Tab.Screen name="Home" component={HomeScreen} />
@@ -124,6 +167,7 @@ function TabsNavigator() {
 
 export function RootNavigator() {
   const { user, restoring } = useSession();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
 
   // Enquanto a sessão guardada é validada, não decidimos entre login e abas:
   // mostrar o login para quem já está logado seria um piscar indevido.
@@ -143,7 +187,16 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      // RF64: tempo por tela, anônimo, a partir das mudanças de rota.
+      onReady={() => {
+        startScreenTimeReporter();
+        onNavigationStateChange(navigationRef.getRootState());
+      }}
+      onStateChange={onNavigationStateChange}
+    >
       <Stack.Navigator
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.sur } }}
       >
@@ -162,12 +215,23 @@ export function RootNavigator() {
             <Stack.Screen name="HistoricoRanking" component={HistoricoRankingScreen} />
             <Stack.Screen name="BuscarUsuarios" component={BuscarUsuariosScreen} />
             <Stack.Screen name="PerfilUsuario" component={PerfilUsuarioScreen} />
+            {/* Sprint 3 — admin/personalização */}
+            <Stack.Screen name="LigasAcompanhadas" component={LigasAcompanhadasScreen} />
+            <Stack.Screen name="AdminRecurso" component={AdminRecursoScreen} />
+            <Stack.Screen name="AdminCorrecao" component={AdminCorrecaoScreen} />
             <Stack.Group screenOptions={{ presentation: 'modal' }}>
               <Stack.Screen name="Filtros" component={FiltrosScreen} />
               <Stack.Screen name="RegistrarPalpite" component={RegistrarPalpiteScreen} />
               <Stack.Screen name="PalpiteMultiplo" component={PalpiteMultiploScreen} />
               <Stack.Screen name="ResumoDiario" component={ResumoDiarioScreen} />
               <Stack.Screen name="BoletimRodada" component={BoletimRodadaScreen} />
+              {/* Sprint 3 — admin/personalização */}
+              <Stack.Screen name="AdminRegistro" component={AdminRegistroScreen} />
+              <Stack.Screen
+                name="Onboarding"
+                component={OnboardingScreen}
+                options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+              />
             </Stack.Group>
           </Stack.Group>
         ) : (

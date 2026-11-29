@@ -32,6 +32,12 @@ export type RootStackParamList = {
   HistoricoRanking: undefined;
   BuscarUsuarios: undefined;
   PerfilUsuario: { usuarioId: string };
+  /* Sprint 3 — admin/personalização */
+  LigasAcompanhadas: undefined;
+  Onboarding: undefined;
+  AdminRecurso: { resource: string; label: string };
+  AdminRegistro: { resource: string; label: string; id?: string };
+  AdminCorrecao: { matchId: string; title: string };
 };
 
 declare global {

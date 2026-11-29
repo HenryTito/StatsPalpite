@@ -39,7 +39,10 @@ export const adminRepository = {
       authenticated: true,
     }),
 
-  correctResult: (matchId: string, body: { homeGoals: number; awayGoals: number; reason: string }) =>
+  correctResult: (
+    matchId: string,
+    body: { homeGoals: number; awayGoals: number; reason: string },
+  ) =>
     api.post<ResultCorrectionOutcome>(`/admin/matches/${matchId}/result`, body, {
       authenticated: true,
     }),

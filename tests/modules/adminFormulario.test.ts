@@ -11,7 +11,13 @@ const fields: AdminField[] = [
   { name: 'name', type: 'string', required: true, nullable: false, maxLength: 10 },
   { name: 'season', type: 'integer', required: true, nullable: false, min: 1900, max: 2100 },
   { name: 'logoUrl', type: 'string', required: false, nullable: true },
-  { name: 'status', type: 'enum', required: false, nullable: false, values: ['scheduled', 'cancelled'] },
+  {
+    name: 'status',
+    type: 'enum',
+    required: false,
+    nullable: false,
+    values: ['scheduled', 'cancelled'],
+  },
   { name: 'kickoffAt', type: 'datetime', required: false, nullable: false },
 ];
 

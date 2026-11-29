@@ -103,7 +103,13 @@ export function persistable(filter: MatchFilter): Partial<MatchFilter> {
 export function restore(saved: unknown): MatchFilter {
   if (!saved || typeof saved !== 'object') return EMPTY_FILTER;
   const value = saved as Partial<MatchFilter> & { status?: MatchStatusFilter | null };
-  const validStatuses: MatchStatusFilter[] = ['scheduled', 'live', 'finished', 'postponed', 'cancelled'];
+  const validStatuses: MatchStatusFilter[] = [
+    'scheduled',
+    'live',
+    'finished',
+    'postponed',
+    'cancelled',
+  ];
   const statuses = Array.isArray(value.statuses)
     ? value.statuses.filter((item): item is MatchStatusFilter => validStatuses.includes(item))
     : // Formato da Sprint 1: uma situação só.

@@ -35,7 +35,10 @@ export function parseDateTime(text: string): string | null {
   return date.toISOString();
 }
 
-export function toFormValues(record: Record<string, unknown> | null, fields: AdminField[]): FormValues {
+export function toFormValues(
+  record: Record<string, unknown> | null,
+  fields: AdminField[],
+): FormValues {
   const values: FormValues = {};
   for (const field of fields) {
     const raw = record?.[field.name];

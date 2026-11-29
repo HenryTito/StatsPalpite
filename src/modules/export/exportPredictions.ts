@@ -12,8 +12,7 @@ import { personalizationRepository } from '../../infrastructure/repositories/adm
  * manda para o Drive, e-mail ou WhatsApp.
  */
 export type ExportResult =
-  | { ok: true; uri: string; rows: number }
-  | { ok: false; reason: 'unavailable' | 'failed' };
+  { ok: true; uri: string; rows: number } | { ok: false; reason: 'unavailable' | 'failed' };
 
 export function csvFileName(now = new Date()): string {
   return `palpites-statspalpite-${now.toISOString().slice(0, 10)}.csv`;

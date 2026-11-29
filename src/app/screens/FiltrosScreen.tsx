@@ -139,7 +139,9 @@ export function FiltrosScreen({ navigation }: Props) {
         <DateField
           value={rascunho.date}
           // Um dia único substitui o intervalo: os dois juntos seriam ambíguos.
-          onChange={(data) => setRascunho((atual) => ({ ...atual, date: data, from: null, to: null }))}
+          onChange={(data) =>
+            setRascunho((atual) => ({ ...atual, date: data, from: null, to: null }))
+          }
           placeholder={t('filters.anyDate')}
           accessibilityLabel={t('filters.date')}
         />

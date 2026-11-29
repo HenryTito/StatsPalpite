@@ -586,7 +586,8 @@ export type FlagReason = 'spam' | 'offensive' | 'other';
 /** Campo de um recurso administrável, descrito pelo backend a partir do model (B087). */
 export type AdminField = {
   name: string;
-  type: 'string' | 'text' | 'integer' | 'decimal' | 'boolean' | 'date' | 'datetime' | 'uuid' | 'enum';
+  type:
+    'string' | 'text' | 'integer' | 'decimal' | 'boolean' | 'date' | 'datetime' | 'uuid' | 'enum';
   required: boolean;
   nullable: boolean;
   maxLength?: number;
@@ -647,5 +648,11 @@ export type ScreenTimeReport = {
   from: string;
   to: string;
   totalSeconds: number;
-  screens: { screen: string; seconds: number; visits: number; averageSeconds: number; share: number }[];
+  screens: {
+    screen: string;
+    seconds: number;
+    visits: number;
+    averageSeconds: number;
+    share: number;
+  }[];
 };

@@ -12,11 +12,11 @@ import { useI18n } from '../../core/i18n';
 import { colors, spacing } from '../../core/theme';
 import { AsyncBoundary, Chip, Icon, Screen, TopBar } from '../../core/ui';
 import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { useSession } from '../../modules/auth/SessionContext';
 import {
   configureNotifications,
   scheduleKickoffReminder,
 } from '../../modules/notifications/matchNotifications';
-import { useSession } from '../../modules/auth/SessionContext';
 import { useMatchFilter } from '../../modules/partidas/FilterContext';
 import { toMatchQuery } from '../../modules/partidas/domain/filtroPartidas';
 import { loadFavoriteMatchIds } from '../../modules/partidas/favoriteIds';

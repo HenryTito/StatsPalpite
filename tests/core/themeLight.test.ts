@@ -5,7 +5,7 @@ import {
   darkColors,
   lightColors,
 } from '../../src/core/theme';
-import { resolveScheme } from '../../src/core/theme/preference';
+import { resolveScheme } from '../../src/core/theme/scheme';
 
 function luminance(hex: string): number {
   const linear = (index: number) => {

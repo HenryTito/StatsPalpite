@@ -37,7 +37,12 @@ describe('tempo por tela, anônimo (RF64)', () => {
   it('acha a rota mais interna do estado da navegação', () => {
     const estado = {
       index: 0,
-      routes: [{ name: 'Tabs', state: { index: 2, routes: [{ name: 'Home' }, { name: 'X' }, { name: 'Ranking' }] } }],
+      routes: [
+        {
+          name: 'Tabs',
+          state: { index: 2, routes: [{ name: 'Home' }, { name: 'X' }, { name: 'Ranking' }] },
+        },
+      ],
     };
     expect(activeRouteName(estado)).toBe('Ranking');
     expect(activeRouteName(undefined)).toBeNull();
