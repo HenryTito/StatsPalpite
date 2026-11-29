@@ -1,4 +1,24 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import {
+  countActive,
+  EMPTY_FILTER,
+  persistable,
+  restore,
+  type MatchFilter,
+} from './domain/filtroPartidas';
+
+export { countActive, EMPTY_FILTER } from './domain/filtroPartidas';
+export type { MatchFilter, MatchOrder, MatchStatusFilter } from './domain/filtroPartidas';
 
 /**
  * Filtro da lista de partidas (RF16), compartilhado entre a Home e a tela
@@ -8,30 +28,11 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
  * dentro do navegador de abas e a tela de filtros é um modal da pilha: devolver
  * o resultado por parâmetro atravessaria dois navegadores. Com o contexto, a
  * Home simplesmente reage à mudança.
+ *
+ * Desde a Sprint 3 a escolha persiste no aparelho (sem as datas, que
+ * envelheceriam): quem só acompanha uma liga não precisa refazer o filtro.
  */
-export type MatchFilter = {
-  /** Data no formato AAAA-MM-DD. Vazio significa hoje. */
-  date: string | null;
-  leagueId: string | null;
-  leagueName: string | null;
-  teamId: string | null;
-  teamName: string | null;
-  status: 'scheduled' | 'live' | 'finished' | null;
-};
-
-export const EMPTY_FILTER: MatchFilter = {
-  date: null,
-  leagueId: null,
-  leagueName: null,
-  teamId: null,
-  teamName: null,
-  status: null,
-};
-
-/** Quantos critérios estão ativos, para o indicador no botão de filtros. */
-export function countActive(filter: MatchFilter): number {
-  return [filter.date, filter.leagueId, filter.teamId, filter.status].filter(Boolean).length;
-}
+const STORAGE_KEY = 'statspalpite.matchFilter';
 
 type FilterContextValue = {
   filter: MatchFilter;
@@ -45,8 +46,23 @@ const FilterContext = createContext<FilterContextValue | null>(null);
 export function MatchFilterProvider({ children }: { children: ReactNode }) {
   const [filter, setFilter] = useState<MatchFilter>(EMPTY_FILTER);
 
-  const applyFilter = useCallback((next: MatchFilter) => setFilter(next), []);
-  const clearFilter = useCallback(() => setFilter(EMPTY_FILTER), []);
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (raw) setFilter(restore(JSON.parse(raw)));
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const applyFilter = useCallback((next: MatchFilter) => {
+    setFilter(next);
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(persistable(next))).catch(() => undefined);
+  }, []);
+
+  const clearFilter = useCallback(() => {
+    setFilter(EMPTY_FILTER);
+    AsyncStorage.removeItem(STORAGE_KEY).catch(() => undefined);
+  }, []);
 
   const value = useMemo(
     () => ({ filter, applyFilter, clearFilter, activeCount: countActive(filter) }),

@@ -25,6 +25,8 @@ import {
   EMPTY_FILTER,
   useMatchFilter,
   type MatchFilter,
+  type MatchOrder,
+  type MatchStatusFilter,
 } from '../../modules/partidas/FilterContext';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -33,7 +35,14 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Filtros'>;
 /** Espera o usuário parar de digitar antes de consultar a API. */
 const DEBOUNCE_MS = 350;
 
-const STATUS_OPTIONS = ['scheduled', 'live', 'finished'] as const;
+const STATUS_OPTIONS: MatchStatusFilter[] = [
+  'scheduled',
+  'live',
+  'finished',
+  'postponed',
+  'cancelled',
+];
+const ORDER_OPTIONS: MatchOrder[] = ['kickoff_asc', 'kickoff_desc'];
 
 export function FiltrosScreen({ navigation }: Props) {
   const { t } = useI18n();
@@ -129,10 +138,47 @@ export function FiltrosScreen({ navigation }: Props) {
         <FieldLabel>{t('filters.date')}</FieldLabel>
         <DateField
           value={rascunho.date}
-          onChange={(data) => setRascunho((atual) => ({ ...atual, date: data }))}
+          // Um dia único substitui o intervalo: os dois juntos seriam ambíguos.
+          onChange={(data) => setRascunho((atual) => ({ ...atual, date: data, from: null, to: null }))}
           placeholder={t('filters.anyDate')}
           accessibilityLabel={t('filters.date')}
         />
+
+        {/* RF16: intervalo de dias, inclusivo nas duas pontas. */}
+        <FieldLabel>{t('advancedFilters.range')}</FieldLabel>
+        <View style={styles.range}>
+          <View style={styles.rangeField}>
+            <DateField
+              value={rascunho.from}
+              onChange={(data) =>
+                setRascunho((atual) => ({
+                  ...atual,
+                  date: null,
+                  from: data,
+                  // "Até" antes de "de" seria um intervalo vazio.
+                  to: atual.to && data && atual.to < data ? data : atual.to,
+                }))
+              }
+              placeholder={t('advancedFilters.from')}
+              accessibilityLabel={t('advancedFilters.from')}
+            />
+          </View>
+          <View style={styles.rangeField}>
+            <DateField
+              value={rascunho.to}
+              onChange={(data) =>
+                setRascunho((atual) => ({
+                  ...atual,
+                  date: null,
+                  to: data,
+                  from: atual.from && data && atual.from > data ? data : atual.from,
+                }))
+              }
+              placeholder={t('advancedFilters.to')}
+              accessibilityLabel={t('advancedFilters.to')}
+            />
+          </View>
+        </View>
 
         <FieldLabel>{t('filters.team')}</FieldLabel>
         <View style={styles.input}>
@@ -185,18 +231,47 @@ export function FiltrosScreen({ navigation }: Props) {
         ))}
 
         <FieldLabel>{t('filters.status')}</FieldLabel>
+        <Text style={styles.dica}>{t('advancedFilters.statusHint')}</Text>
         <View style={styles.chips}>
-          {STATUS_OPTIONS.map((status) => (
+          {STATUS_OPTIONS.map((status) => {
+            const marcado = rascunho.statuses.includes(status);
+            return (
+              <Chip
+                key={status}
+                label={t(`advancedFilters.statuses.${status}`)}
+                selected={marcado}
+                onPress={() =>
+                  setRascunho((atual) => ({
+                    ...atual,
+                    statuses: marcado
+                      ? atual.statuses.filter((item) => item !== status)
+                      : [...atual.statuses, status],
+                  }))
+                }
+              />
+            );
+          })}
+        </View>
+
+        <FieldLabel>{t('advancedFilters.favorites')}</FieldLabel>
+        <View style={styles.chips}>
+          <Chip
+            label={t('advancedFilters.onlyFavorites')}
+            selected={rascunho.onlyFavorites}
+            onPress={() =>
+              setRascunho((atual) => ({ ...atual, onlyFavorites: !atual.onlyFavorites }))
+            }
+          />
+        </View>
+
+        <FieldLabel>{t('advancedFilters.order')}</FieldLabel>
+        <View style={styles.chips}>
+          {ORDER_OPTIONS.map((order) => (
             <Chip
-              key={status}
-              label={t(`filters.statusOptions.${status}`)}
-              selected={status === rascunho.status}
-              onPress={() =>
-                setRascunho((atual) => ({
-                  ...atual,
-                  status: atual.status === status ? null : status,
-                }))
-              }
+              key={order}
+              label={t(`advancedFilters.orders.${order}`)}
+              selected={rascunho.order === order}
+              onPress={() => setRascunho((atual) => ({ ...atual, order }))}
             />
           ))}
         </View>
@@ -209,6 +284,9 @@ const styles = StyleSheet.create({
   content: { padding: 0, gap: 0, flex: 1 },
   scroll: { padding: spacing.xl, gap: spacing.md, paddingBottom: spacing.xxxl },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  range: { flexDirection: 'row', gap: spacing.sm },
+  rangeField: { flex: 1 },
+  dica: { fontSize: 12, color: colors.ink3, marginTop: -spacing.xs },
   input: {
     height: 48,
     borderWidth: 1,

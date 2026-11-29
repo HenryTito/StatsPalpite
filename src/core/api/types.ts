@@ -7,6 +7,8 @@ export type AuthUser = {
   role: 'user' | 'admin';
   points: number;
   locale: string;
+  /** Ligas acompanhadas (RF58). Nulo ou ausente: todas. */
+  followedLeagueIds?: string[] | null;
 };
 
 export type Session = {
@@ -259,6 +261,8 @@ export type Prediction = {
   predictedScore?: { home: number; away: number } | null;
   hasReplay?: boolean;
   justification: string | null;
+  /** RF85: o dono vê se a moderação ocultou o texto. */
+  moderationStatus?: ModerationStatus;
   status: 'pending' | 'won' | 'lost' | 'cancelled';
   pointsAwarded: number | null;
   settledAt: string | null;
@@ -300,6 +304,8 @@ export type SocialCounters = {
 export type PublicPrediction = Prediction & {
   user: { id: string; username: string } | null;
   social: SocialCounters;
+  /** RF85: a justificativa foi ocultada pela moderação. */
+  moderated?: boolean;
 };
 
 export type PredictionReplay = {
@@ -570,4 +576,76 @@ export type TipOfTheDay = {
     trainedAt: string;
     limitations: string;
   };
+};
+
+/* ---------- Sprint 3 — admin/personalização ---------- */
+
+export type ModerationStatus = 'visible' | 'hidden' | 'approved' | 'removed';
+export type FlagReason = 'spam' | 'offensive' | 'other';
+
+/** Campo de um recurso administrável, descrito pelo backend a partir do model (B087). */
+export type AdminField = {
+  name: string;
+  type: 'string' | 'text' | 'integer' | 'decimal' | 'boolean' | 'date' | 'datetime' | 'uuid' | 'enum';
+  required: boolean;
+  nullable: boolean;
+  maxLength?: number;
+  values?: string[];
+  min?: number;
+  max?: number;
+  /** Recurso referenciado por um campo uuid (ex.: leagueId → leagues). */
+  reference?: string;
+};
+
+export type AdminResourceSchema = { label: string; fields: AdminField[]; searchable: boolean };
+
+export type AdminRecord = Record<string, unknown> & { id: string; _title: string };
+
+export type AdminPage = { total: number; page: number; pageSize: number; items: AdminRecord[] };
+
+export type ResultCorrectionOutcome = {
+  changed: boolean;
+  matchId: string;
+  score: { home: number; away: number };
+  rescored: number;
+  newlySettled: number;
+  pointsMoved: number;
+  correctionId: string | null;
+};
+
+export type ResultCorrection = {
+  id: string;
+  at: string;
+  admin: string | null;
+  previous: { home: number | null; away: number | null; status: string };
+  score: { home: number; away: number };
+  reason: string;
+  predictionsRescored: number;
+};
+
+export type AuditEntry = {
+  id: string;
+  at: string;
+  action: string;
+  resource: string | null;
+  user: { id: string; username: string | null } | null;
+  ipAddress: string | null;
+  metadata: Record<string, unknown> | null;
+};
+
+export type ModerationItem = {
+  predictionId: string;
+  author: string | null;
+  match: string | null;
+  justification: string | null;
+  moderationStatus: ModerationStatus;
+  flags: number;
+  reasons: Record<FlagReason, number>;
+};
+
+export type ScreenTimeReport = {
+  from: string;
+  to: string;
+  totalSeconds: number;
+  screens: { screen: string; seconds: number; visits: number; averageSeconds: number; share: number }[];
 };

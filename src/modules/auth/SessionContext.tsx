@@ -19,6 +19,8 @@ type SessionContextValue = {
     birthDate: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Atualiza o usuário em memória depois de uma mudança de preferência. */
+  updateUser: (user: AuthUser) => void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -88,9 +90,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     identifyUser(null);
   }, []);
 
+  const updateUser = useCallback((next: AuthUser) => setUser(next), []);
+
   const value = useMemo(
-    () => ({ user, restoring, signIn, signUp, signOut }),
-    [user, restoring, signIn, signUp, signOut],
+    () => ({ user, restoring, signIn, signUp, signOut, updateUser }),
+    [user, restoring, signIn, signUp, signOut, updateUser],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

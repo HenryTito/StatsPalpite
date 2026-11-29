@@ -3,6 +3,9 @@ import { partidaStrings } from './features/partida';
 import { rankingStrings } from './features/ranking';
 import { socialStrings } from './features/social';
 import { statsStrings } from './features/stats';
+// Sprint 3 — admin/personalização
+import { adminStrings } from './features/admin';
+import { personalizacaoStrings } from './features/personalizacao';
 
 /** Strings do app em português e inglês (RF75). */
 const base = {
@@ -393,7 +396,16 @@ function merge(target: Tree, source: Tree): Tree {
   return result;
 }
 
-const FEATURES = [palpiteStrings, partidaStrings, socialStrings, statsStrings, rankingStrings];
+const FEATURES = [
+  palpiteStrings,
+  partidaStrings,
+  socialStrings,
+  statsStrings,
+  rankingStrings,
+  // Sprint 3 — admin/personalização
+  adminStrings,
+  personalizacaoStrings,
+];
 
 export const translations = {
   'pt-BR': FEATURES.reduce((tree, feature) => merge(tree, feature['pt-BR']), base['pt-BR'] as Tree),
