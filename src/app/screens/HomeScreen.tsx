@@ -49,7 +49,7 @@ export function HomeScreen() {
       const followedLeagueIds = user?.followedLeagueIds ?? null;
       const query = toMatchQuery(filter, {
         followedLeagueIds,
-        favoriteIds: filter.onlyFavorites ? await loadFavoriteMatchIds() : [],
+        favoriteIds: filter.onlyFavorites ? await loadFavoriteMatchIds(user?.id) : [],
       });
       const response = query
         ? await matchRepository.list(query)

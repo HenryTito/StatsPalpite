@@ -1,19 +1,16 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { cachedFavorites, syncFavorites } from '../notifications/favoritesStore';
 
 /**
- * Ponto de integração do filtro "Só favoritas" (RF16) com as partidas
- * favoritas (RF38, Sprint 3 — notificações). Enquanto a sincronização das
- * favoritas não existir, lê a lista local guardada nesta chave; quem
- * implementar o RF38 só precisa trocar o corpo desta função.
+ * Ids das partidas favoritas para o filtro "Só favoritas" (RF16).
+ *
+ * Usa as favoritas sincronizadas com o servidor (RF38): pede o que mudou desde
+ * a última vez e, sem rede, fica com a cópia deste aparelho.
  */
-export const FAVORITES_STORAGE_KEY = 'statspalpite.favoriteMatches';
-
-export async function loadFavoriteMatchIds(): Promise<string[]> {
+export async function loadFavoriteMatchIds(userId: string | undefined): Promise<string[]> {
+  if (!userId) return [];
   try {
-    const raw = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    return (await syncFavorites(userId)).map((favorite) => favorite.matchId);
   } catch {
-    return [];
+    return (await cachedFavorites(userId)).map((favorite) => favorite.matchId);
   }
 }
