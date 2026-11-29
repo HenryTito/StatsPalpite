@@ -52,7 +52,7 @@ async function optionalAuthenticate(req, res, next) {
 
 /** Restringe a rota a administradores (RF14). */
 function requireRole(...roles) {
-  return (req, res, next) => {
+  const middleware = (req, res, next) => {
     if (!req.user) {
       return next(AppError.unauthorized('Autenticação obrigatória', { code: 'MISSING_TOKEN' }));
     }
@@ -61,6 +61,9 @@ function requireRole(...roles) {
     }
     return next();
   };
+  // Lido pelo gerador do catálogo de endpoints (scripts/generate-endpoints.js).
+  middleware.roles = roles;
+  return middleware;
 }
 
 module.exports = { authenticate, optionalAuthenticate, requireRole, extractToken };

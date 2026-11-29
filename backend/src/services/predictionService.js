@@ -60,6 +60,8 @@ function present(prediction) {
     settledAt: prediction.settledAt,
     createdAt: prediction.createdAt,
     hasReplay: Boolean(prediction.snapshot),
+    /** RF85: o dono vê o próprio texto, mas sabe se a moderação o ocultou. */
+    moderationStatus: prediction.moderationStatus ?? 'visible',
     match: match
       ? {
           id: match.id,

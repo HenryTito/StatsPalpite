@@ -42,6 +42,12 @@ export type RootStackParamList = {
   // Sprint 3 — complementares
   Grupos: undefined;
   Grupo: { grupoId: string };
+  /* Sprint 3 — admin/personalização */
+  LigasAcompanhadas: undefined;
+  Onboarding: undefined;
+  AdminRecurso: { resource: string; label: string };
+  AdminRegistro: { resource: string; label: string; id?: string };
+  AdminCorrecao: { matchId: string; title: string };
 };
 
 declare global {

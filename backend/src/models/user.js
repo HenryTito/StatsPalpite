@@ -15,6 +15,8 @@ module.exports = (sequelize, DataTypes) => {
       points: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       locale: { type: DataTypes.STRING(5), allowNull: false, defaultValue: 'pt-BR' },
       lastDigestAt: { type: DataTypes.DATE, allowNull: true },
+      /** Ligas acompanhadas (RF58). Nulo significa todas. */
+      followedLeagueIds: { type: DataTypes.JSONB, allowNull: true },
     },
     { tableName: 'users', paranoid: true },
   );

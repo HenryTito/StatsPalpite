@@ -13,11 +13,14 @@ import { useI18n } from '../../core/i18n';
 import { colors, spacing } from '../../core/theme';
 import { AsyncBoundary, Chip, Icon, Screen, TopBar } from '../../core/ui';
 import { matchRepository } from '../../infrastructure/repositories/apiRepositories';
+import { useSession } from '../../modules/auth/SessionContext';
 import {
   configureNotifications,
   scheduleKickoffReminder,
 } from '../../modules/notifications/matchNotifications';
 import { useMatchFilter } from '../../modules/partidas/FilterContext';
+import { toMatchQuery } from '../../modules/partidas/domain/filtroPartidas';
+import { loadFavoriteMatchIds } from '../../modules/partidas/favoriteIds';
 import { useForegroundSync } from '../../modules/sync/useForegroundSync';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -26,6 +29,7 @@ export function HomeScreen() {
   const { t, formatTime, formatDate } = useI18n();
 
   const { filter, clearFilter, activeCount } = useMatchFilter();
+  const { user } = useSession();
 
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   /** Próximos jogos, buscados só quando hoje não tem nenhum (Data FIFA, fim de rodada). */
@@ -41,12 +45,15 @@ export function HomeScreen() {
    */
   const carregar = useCallback(async () => {
     try {
-      const response = await matchRepository.list({
-        date: filter.date ?? undefined,
-        leagueId: filter.leagueId ?? undefined,
-        teamId: filter.teamId ?? undefined,
-        status: filter.status ?? undefined,
+      // RF16 (filtro avançado) e RF58 (ligas acompanhadas) viram uma consulta só.
+      const followedLeagueIds = user?.followedLeagueIds ?? null;
+      const query = toMatchQuery(filter, {
+        followedLeagueIds,
+        favoriteIds: filter.onlyFavorites ? await loadFavoriteMatchIds() : [],
       });
+      const response = query
+        ? await matchRepository.list(query)
+        : { matches: [] as MatchSummary[] };
       setMatches(response.matches);
       setError(null);
 
@@ -55,7 +62,11 @@ export function HomeScreen() {
       // jogos já tinham acabado, a Home não tinha onde palpitar.
       const algumAberto = response.matches.some((match) => match.status === 'scheduled');
       if (!algumAberto && activeCount === 0) {
-        const next = await matchRepository.list({ status: 'scheduled', limit: 10 });
+        const next = await matchRepository.list({
+          status: 'scheduled',
+          limit: 10,
+          leagueIds: followedLeagueIds?.length ? followedLeagueIds.join(',') : undefined,
+        });
         setUpcoming(next.matches);
       } else {
         setUpcoming([]);
@@ -65,7 +76,7 @@ export function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [filter, activeCount]);
+  }, [filter, activeCount, user?.followedLeagueIds]);
 
   useEffect(() => {
     carregar();

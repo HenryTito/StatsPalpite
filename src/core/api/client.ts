@@ -11,6 +11,8 @@ type RequestOptions = {
   /** Rotas publicas nao anexam o token nem tentam renovar a sessao. */
   authenticated?: boolean;
   signal?: AbortSignal;
+  /** 'text' devolve o corpo cru (CSV do RF17) em vez de JSON. */
+  responseType?: 'json' | 'text';
 };
 
 /** Chamado quando a sessao expira de vez, para a UI voltar ao login. */
@@ -73,6 +75,7 @@ async function execute<T>(
 
     if (!response.ok) throw await parseError(response);
     if (response.status === 204) return undefined as T;
+    if (options.responseType === 'text') return (await response.text()) as T;
     return (await response.json()) as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;

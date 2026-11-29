@@ -7,6 +7,7 @@ import { colors, radius, spacing } from '../../../core/theme';
 import { AsyncBoundary, Badge, Button, SectionTitle } from '../../../core/ui';
 import { matchRepository } from '../../../infrastructure/repositories/apiRepositories';
 import { AudioPlayerButton } from '../social/AudioPlayerButton';
+import { DenunciarPalpite } from '../social/DenunciarPalpite';
 
 type Props = {
   detail: MatchDetail;
@@ -63,6 +64,11 @@ export function SecaoSeguidos({ detail, onFindPeople }: Props) {
                 ) : null}
                 {/* Sprint 3 — complementares (RF50) */}
                 {palpite.audio ? <AudioPlayerButton audio={palpite.audio} /> : null}
+                {/* RF85: oculto pela moderação, ou opção de denunciar. */}
+                {palpite.moderated ? (
+                  <Text style={styles.moderated}>{t('moderation.hiddenPublic')}</Text>
+                ) : null}
+                {palpite.justification ? <DenunciarPalpite predictionId={palpite.id} /> : null}
               </View>
             ))
           )
@@ -81,4 +87,5 @@ const styles = StyleSheet.create({
   user: { fontSize: 14, fontWeight: '700', color: colors.acc },
   choice: { fontSize: 14, fontWeight: '600', color: colors.ink },
   justification: { fontSize: 12, color: colors.ink2, fontStyle: 'italic' },
+  moderated: { fontSize: 12, color: colors.ink3, fontStyle: 'italic' },
 });

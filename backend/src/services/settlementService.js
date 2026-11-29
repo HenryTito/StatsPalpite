@@ -199,4 +199,4 @@ async function settlePending() {
   return totals;
 }
 
-module.exports = { settleMatch, settlePending, scorePrediction, MULTIPLIERS };
+module.exports = { settleMatch, settlePending, scorePrediction, positions, MULTIPLIERS };

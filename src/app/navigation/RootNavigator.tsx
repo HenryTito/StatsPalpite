@@ -1,15 +1,30 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  useNavigation,
+  type Theme,
+} from '@react-navigation/native';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { TabBar } from './TabBar';
 import { lazyScreen } from './lazy';
 import { navigationRef } from './navigationRef';
 import type { RootStackParamList, TabParamList } from './types';
-import { colors } from '../../core/theme';
+import { colors, currentColorScheme } from '../../core/theme';
 import { useSession } from '../../modules/auth/SessionContext';
 import { PushBridge } from '../../modules/notifications/PushBridge';
+import { hasSeenOnboarding } from '../../modules/onboarding/onboarding';
+import {
+  onNavigationStateChange,
+  startScreenTimeReporter,
+} from '../../modules/telemetry/screenTimeReporter';
 // Telas do caminho crítico: entram direto no arranque.
 import { HomeScreen } from '../screens/HomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -116,14 +131,35 @@ const PreferenciasNotificacoesScreen = lazyScreen(() =>
 const FavoritosScreen = lazyScreen(() =>
   import('../screens/FavoritosScreen').then((m) => ({ default: m.FavoritosScreen })),
 );
+// Sprint 3 — admin/personalização
+const LigasAcompanhadasScreen = lazyScreen(() =>
+  import('../screens/LigasAcompanhadasScreen').then((m) => ({
+    default: m.LigasAcompanhadasScreen,
+  })),
+);
+const OnboardingScreen = lazyScreen(() =>
+  import('../screens/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })),
+);
+const AdminRecursoScreen = lazyScreen(() =>
+  import('../screens/AdminRecursoScreen').then((m) => ({ default: m.AdminRecursoScreen })),
+);
+const AdminRegistroScreen = lazyScreen(() =>
+  import('../screens/AdminRegistroScreen').then((m) => ({ default: m.AdminRegistroScreen })),
+);
+const AdminCorrecaoScreen = lazyScreen(() =>
+  import('../screens/AdminCorrecaoScreen').then((m) => ({ default: m.AdminCorrecaoScreen })),
+);
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
+// Avaliado depois de o Bootstrap aplicar a paleta (RF26).
+const baseTheme = currentColorScheme() === 'light' ? DefaultTheme : DarkTheme;
 const navigationTheme: Theme = {
-  ...DarkTheme,
+  ...baseTheme,
+  dark: currentColorScheme() !== 'light',
   colors: {
-    ...DarkTheme.colors,
+    ...baseTheme.colors,
     primary: colors.acc,
     background: colors.bg,
     card: colors.sur,
@@ -133,6 +169,19 @@ const navigationTheme: Theme = {
 };
 
 function TabsNavigator() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  // RF33: o tutorial abre uma vez, na primeira entrada depois do login.
+  useEffect(() => {
+    let ativo = true;
+    hasSeenOnboarding().then((visto) => {
+      if (ativo && !visto) navigation.navigate('Onboarding');
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [navigation]);
+
   return (
     <Tab.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
       <Tab.Screen name="Home" component={HomeScreen} />
@@ -165,7 +214,16 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer theme={navigationTheme} ref={navigationRef}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      // RF64: tempo por tela, anônimo, a partir das mudanças de rota.
+      onReady={() => {
+        startScreenTimeReporter();
+        onNavigationStateChange(navigationRef.getRootState());
+      }}
+      onStateChange={onNavigationStateChange}
+    >
       {/* Sprint 3 — notificações: registra o push e trata o toque numa notificação. */}
       <PushBridge />
       <Stack.Navigator
@@ -199,12 +257,23 @@ export function RootNavigator() {
             {/* Sprint 3 — complementares */}
             <Stack.Screen name="Grupos" component={GruposScreen} />
             <Stack.Screen name="Grupo" component={GrupoScreen} />
+            {/* Sprint 3 — admin/personalização */}
+            <Stack.Screen name="LigasAcompanhadas" component={LigasAcompanhadasScreen} />
+            <Stack.Screen name="AdminRecurso" component={AdminRecursoScreen} />
+            <Stack.Screen name="AdminCorrecao" component={AdminCorrecaoScreen} />
             <Stack.Group screenOptions={{ presentation: 'modal' }}>
               <Stack.Screen name="Filtros" component={FiltrosScreen} />
               <Stack.Screen name="RegistrarPalpite" component={RegistrarPalpiteScreen} />
               <Stack.Screen name="PalpiteMultiplo" component={PalpiteMultiploScreen} />
               <Stack.Screen name="ResumoDiario" component={ResumoDiarioScreen} />
               <Stack.Screen name="BoletimRodada" component={BoletimRodadaScreen} />
+              {/* Sprint 3 — admin/personalização */}
+              <Stack.Screen name="AdminRegistro" component={AdminRegistroScreen} />
+              <Stack.Screen
+                name="Onboarding"
+                component={OnboardingScreen}
+                options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+              />
             </Stack.Group>
           </Stack.Group>
         ) : (

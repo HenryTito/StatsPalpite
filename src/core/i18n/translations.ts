@@ -1,11 +1,13 @@
+import { adminStrings } from './features/admin';
+import { aoVivoStrings } from './features/aovivo';
+import { gamificacaoStrings } from './features/gamificacao';
+import { gruposStrings } from './features/grupos';
 import { notificacoesStrings } from './features/notificacoes';
 // Sprint 3 — offline/gamificação
-import { gamificacaoStrings } from './features/gamificacao';
 import { offlineStrings } from './features/offline';
-import { aoVivoStrings } from './features/aovivo';
-import { gruposStrings } from './features/grupos';
 import { palpiteStrings } from './features/palpite';
 import { partidaStrings } from './features/partida';
+import { personalizacaoStrings } from './features/personalizacao';
 import { rankingStrings } from './features/ranking';
 import { socialStrings } from './features/social';
 import { statsStrings } from './features/stats';
@@ -413,6 +415,9 @@ const FEATURES = [
   // Sprint 3 — complementares
   gruposStrings,
   aoVivoStrings,
+  // Sprint 3 — admin/personalização
+  adminStrings,
+  personalizacaoStrings,
 ];
 
 export const translations = {

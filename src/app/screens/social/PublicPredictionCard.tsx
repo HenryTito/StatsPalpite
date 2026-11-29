@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AudioPlayerButton } from './AudioPlayerButton';
+import { DenunciarPalpite } from './DenunciarPalpite';
 import type { PublicPrediction } from '../../../core/api/types';
 import { useI18n } from '../../../core/i18n';
 import { colors, radius, spacing } from '../../../core/theme';
@@ -86,6 +87,9 @@ export function PublicPredictionCard({
 
       {item.justification ? <Text style={styles.justification}>“{item.justification}”</Text> : null}
       {item.audio ? <AudioPlayerButton audio={item.audio} /> : null}
+      {/* RF85: texto ocultado pela moderação, ou opção de denunciar. */}
+      {item.moderated ? <Text style={styles.moderated}>{t('moderation.hiddenPublic')}</Text> : null}
+      {item.justification && !own ? <DenunciarPalpite predictionId={item.id} /> : null}
 
       <View style={styles.actions}>
         <Pressable
@@ -135,6 +139,7 @@ export function PublicPredictionCard({
 }
 
 const styles = StyleSheet.create({
+  moderated: { fontSize: 12, color: colors.ink3, fontStyle: 'italic' },
   card: {
     borderWidth: 1,
     borderColor: colors.bd,

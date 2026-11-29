@@ -17,7 +17,9 @@
     "lint": "eslint src tests --ext .js",
     "lint:fix": "eslint src tests --ext .js --fix",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"docs/**/*.md\"",
-    "venues:geocode": "node scripts/geocode-venues.js"
+    "venues:geocode": "node scripts/geocode-venues.js",
+    "docs:endpoints": "node scripts/generate-endpoints.js",
+    "cert:dev": "./scripts/generate-cert.sh"
   },
   "dependencies": {
     "@sentry/node": "^8.55.2",

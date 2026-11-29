@@ -88,6 +88,13 @@ export const matchRepository = {
       teamId?: string;
       status?: string;
       limit?: number;
+      /* RF16, filtro avançado (Sprint 3). Listas vão separadas por vírgula. */
+      from?: string;
+      to?: string;
+      statuses?: string;
+      leagueIds?: string;
+      ids?: string;
+      order?: 'kickoff_asc' | 'kickoff_desc';
     } = {},
   ) =>
     api.get<{ total: number; date: string | null; matches: MatchSummary[] }>('/matches', {

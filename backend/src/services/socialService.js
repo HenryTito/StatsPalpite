@@ -13,6 +13,7 @@ const {
 const AppError = require('../utils/AppError');
 const audioService = require('./audioService');
 const predictionService = require('./predictionService');
+const { publicJustification } = require('./moderationService');
 
 /**
  * Camada social (RF13, RF46, RF65, RF72).
@@ -29,6 +30,9 @@ const FEED_LIMIT = 50;
 function presentPublic(prediction, counters) {
   return {
     ...predictionService.present(prediction),
+    // RF85: justificativa oculta pela moderação não sai para outras pessoas.
+    justification: publicJustification(prediction),
+    moderated: ['hidden', 'removed'].includes(prediction.moderationStatus),
     user: prediction.user ? { id: prediction.user.id, username: prediction.user.username } : null,
     social: counters.get(prediction.id) ?? {
       likes: 0,

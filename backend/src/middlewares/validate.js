@@ -7,7 +7,7 @@ const AppError = require('../utils/AppError');
  * resultado tipado. Nada chega ao controller sem passar por aqui.
  */
 function validate({ body, params, query } = {}) {
-  return (req, res, next) => {
+  const middleware = (req, res, next) => {
     try {
       if (body) req.body = body.parse(req.body);
       if (params) req.params = params.parse(req.params);
@@ -29,6 +29,9 @@ function validate({ body, params, query } = {}) {
       return next(error);
     }
   };
+  // Lido pelo gerador do catálogo de endpoints (scripts/generate-endpoints.js).
+  middleware.schemas = { body, params, query };
+  return middleware;
 }
 
 module.exports = { validate };

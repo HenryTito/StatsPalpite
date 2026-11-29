@@ -210,6 +210,10 @@ export function MeusPalpitesScreen() {
                 {palpite.justification ? (
                   <Text style={styles.justification}>“{palpite.justification}”</Text>
                 ) : null}
+                {/* RF85: só o dono vê o texto ocultado, e sabe disso. */}
+                {palpite.moderationStatus === 'hidden' || palpite.moderationStatus === 'removed' ? (
+                  <Text style={styles.moderated}>{t('moderation.hiddenOwn')}</Text>
+                ) : null}
 
                 <View style={styles.actions}>
                   {palpite.hasReplay ? (
@@ -296,6 +300,7 @@ const styles = StyleSheet.create({
   pick: { marginTop: 8, gap: 2 },
   pickLabel: { fontSize: 11, color: colors.ink3, textTransform: 'uppercase' },
   detail: { fontSize: 13, color: colors.ink2 },
+  moderated: { fontSize: 12, color: colors.warn, marginTop: 4 },
   justification: { fontSize: 12, color: colors.ink3, marginTop: 6, fontStyle: 'italic' },
   actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6 },

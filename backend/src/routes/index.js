@@ -16,6 +16,9 @@ const { audit } = require('../middlewares/auditLog');
 const { createAuthLimiter } = require('../middlewares/rateLimiters');
 const { validate } = require('../middlewares/validate');
 const { cacheResponse } = require('../middlewares/responseCache');
+// Sprint 3 — admin/personalização
+const adminRoutes = require('./admin');
+const personalizationRoutes = require('./personalization');
 
 const router = Router();
 
@@ -27,6 +30,11 @@ const authLimiter = createAuthLimiter();
 
 // Saúde e operação
 router.get('/health', systemController.health);
+
+// Sprint 3 — admin/personalização. Antes das rotas com :id, para que
+// /predictions/me/export.csv não caia num parâmetro.
+router.use(personalizationRoutes);
+router.use(adminRoutes);
 
 // Autenticação — RF01, RF02, RF31, RF34, RF76
 router.post(
@@ -163,13 +171,27 @@ router.post(
 router.get('/predictions/:id/replay', authenticate, predictionById, predictionController.replay);
 
 // Social — RF13, RF46, RF65, RF72
-router.post('/predictions/:id/like', authenticate, predictionById, predictionController.like);
-router.delete('/predictions/:id/like', authenticate, predictionById, predictionController.unlike);
+// RF25: curtidas, reações e deixar de seguir também entram na auditoria.
+router.post(
+  '/predictions/:id/like',
+  authenticate,
+  predictionById,
+  audit('social.like', (req) => `prediction:${req.params.id}`),
+  predictionController.like,
+);
+router.delete(
+  '/predictions/:id/like',
+  authenticate,
+  predictionById,
+  audit('social.unlike', (req) => `prediction:${req.params.id}`),
+  predictionController.unlike,
+);
 router.post(
   '/predictions/:id/reactions',
   authenticate,
   predictionById,
   validate({ body: predictionController.schemas.reaction }),
+  audit('social.react', (req) => `prediction:${req.params.id}`),
   predictionController.react,
 );
 router.get(
@@ -187,7 +209,13 @@ router.post(
   audit('social.follow'),
   socialController.follow,
 );
-router.delete('/users/:id/follow', authenticate, userById, socialController.unfollow);
+router.delete(
+  '/users/:id/follow',
+  authenticate,
+  userById,
+  audit('social.unfollow', (req) => `user:${req.params.id}`),
+  socialController.unfollow,
+);
 router.get(
   '/feed',
   authenticate,

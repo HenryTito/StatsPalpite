@@ -22,6 +22,14 @@ module.exports = (sequelize, DataTypes) => {
       settledAt: { type: DataTypes.DATE, allowNull: true },
       /** Retrato das estatísticas no momento do palpite, base do replay (RF55). */
       snapshot: { type: DataTypes.JSONB, allowNull: true },
+      /** Moderação colaborativa (RF85): oculto some do feed até a revisão. */
+      moderationStatus: {
+        type: DataTypes.ENUM('visible', 'hidden', 'approved', 'removed'),
+        allowNull: false,
+        defaultValue: 'visible',
+      },
+      moderatedAt: { type: DataTypes.DATE, allowNull: true },
+      moderatedBy: { type: DataTypes.UUID, allowNull: true },
     },
     {
       tableName: 'predictions',
@@ -34,6 +42,7 @@ module.exports = (sequelize, DataTypes) => {
     Prediction.belongsTo(db.Match, { foreignKey: 'matchId', as: 'match' });
     Prediction.hasMany(db.PredictionLike, { foreignKey: 'predictionId', as: 'likes' });
     Prediction.hasMany(db.PredictionReaction, { foreignKey: 'predictionId', as: 'reactions' });
+    Prediction.hasMany(db.ContentFlag, { foreignKey: 'predictionId', as: 'flags' });
   };
 
   return Prediction;
