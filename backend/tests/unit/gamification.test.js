@@ -114,7 +114,7 @@ describe('checksum de integridade (RF73)', () => {
   });
 
   it('é o mesmo valor que o app calcula (vetor fixo compartilhado)', () => {
-    // O mesmo vetor está em src/modules/offline/__tests__/sync.test.ts.
+    // O mesmo vetor está em tests/modules/offline.test.ts.
     expect(checksumOf(items)).toBe(
       '2f2fd1a8a452889a0196e8fbc40acf4556550fab2da821cf6e0af70098cc15ee',
     );
