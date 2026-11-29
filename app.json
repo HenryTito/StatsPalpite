@@ -32,7 +32,10 @@
       "expo-secure-store",
       "expo-localization",
       "@sentry/react-native",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-audio"
     ],
     "web": {
       "bundler": "metro",
