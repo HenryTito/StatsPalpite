@@ -134,5 +134,17 @@ module.exports = {
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
+    /**
+     * RNF07: HTTPS direto no Node. Com chave e certificado configurados, a API
+     * também escuta em HTTPS_PORT. Em produção o comum é o proxy (Railway,
+     * nginx) terminar o TLS; aí basta TRUST_PROXY_HOPS e FORCE_HTTPS.
+     */
+    https: {
+      keyFile: process.env.HTTPS_KEY_FILE || '',
+      certFile: process.env.HTTPS_CERT_FILE || '',
+      port: int('HTTPS_PORT', 3443),
+    },
+    /** Recusa HTTP puro com redirecionamento 308 para HTTPS. */
+    forceHttps: process.env.FORCE_HTTPS === 'true',
   },
 };

@@ -10,7 +10,7 @@ const { errorHandler, notFound } = require('./middlewares/errorHandler');
 const { createGlobalLimiter } = require('./middlewares/rateLimiters');
 const routes = require('./routes');
 
-function createApp() {
+function createApp({ forceHttps = env.http.forceHttps } = {}) {
   const app = express();
 
   /**
@@ -23,12 +23,20 @@ function createApp() {
    */
   app.set('trust proxy', env.http.trustProxyHops);
 
-  // RNF07: cabeçalhos de segurança. HSTS só faz sentido sob HTTPS real.
-  app.use(
-    helmet({
-      hsts: env.isProduction ? { maxAge: 31536000, includeSubDomains: true } : false,
-    }),
-  );
+  // RNF07: cabeçalhos de segurança. O HSTS vai só em resposta HTTPS: mandado
+  // por HTTP ele é ignorado pelo navegador e só confunde quem audita.
+  app.use(helmet({ hsts: false }));
+  const hsts = helmet.hsts({ maxAge: 31536000, includeSubDomains: true });
+  app.use((req, res, next) => (req.secure ? hsts(req, res, next) : next()));
+
+  // Com FORCE_HTTPS, requisição em HTTP puro é redirecionada (308 preserva o
+  // método e o corpo). O /health fica de fora para o healthcheck do deploy.
+  if (forceHttps) {
+    app.use((req, res, next) => {
+      if (req.secure || req.path.endsWith('/health')) return next();
+      return res.redirect(308, `https://${req.get('host')}${req.originalUrl}`);
+    });
+  }
 
   // Sem CORS_ORIGINS definido, libera geral — aceitável em desenvolvimento,
   // já que o consumidor é um app nativo, e restringível em produção.
