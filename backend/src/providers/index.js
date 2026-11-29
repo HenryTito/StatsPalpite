@@ -8,6 +8,7 @@ const ApiFootballProvider = require('./football/ApiFootballProvider');
 const FootballDataProvider = require('./football/FootballDataProvider');
 const LocalFootballProvider = require('./football/LocalFootballProvider');
 const LocalWeatherProvider = require('./weather/LocalWeatherProvider');
+const OpenMeteoWeatherProvider = require('./weather/OpenMeteoWeatherProvider');
 const OpenWeatherProvider = require('./weather/OpenWeatherProvider');
 
 /**
@@ -36,9 +37,16 @@ function buildFootballProvider(kind) {
   }
 }
 
+/**
+ * Clima (RF15): OpenWeatherMap quando há chave; senão o Open-Meteo, público e
+ * sem chave. A previsão local fica para os testes, que não usam rede.
+ */
 function buildWeatherProvider() {
-  if (!env.providers.openWeatherKey) return new LocalWeatherProvider();
-  return new OpenWeatherProvider({ apiKey: env.providers.openWeatherKey });
+  if (env.providers.openWeatherKey) {
+    return new OpenWeatherProvider({ apiKey: env.providers.openWeatherKey });
+  }
+  if (env.nodeEnv === 'test') return new LocalWeatherProvider();
+  return new OpenMeteoWeatherProvider({ ttlSeconds: env.cache.weather });
 }
 
 let engine = null;
@@ -87,4 +95,5 @@ module.exports = {
   IngestionEngine,
   LocalFootballProvider,
   LocalWeatherProvider,
+  OpenMeteoWeatherProvider,
 };

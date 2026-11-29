@@ -13,6 +13,10 @@ module.exports = (sequelize, DataTypes) => {
       latitude: { type: DataTypes.DECIMAL(9, 6), allowNull: true },
       longitude: { type: DataTypes.DECIMAL(9, 6), allowNull: true },
       openedYear: { type: DataTypes.INTEGER, allowNull: true },
+      /** RF15: endereço da sede e país, usados para achar as coordenadas. */
+      address: { type: DataTypes.STRING(240), allowNull: true },
+      countryCode: { type: DataTypes.STRING(2), allowNull: true },
+      geocodedAt: { type: DataTypes.DATE, allowNull: true },
     },
     { tableName: 'venues' },
   );
