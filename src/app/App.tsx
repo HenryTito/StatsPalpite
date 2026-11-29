@@ -8,6 +8,7 @@ import { initSentry } from '../core/observability/sentry';
 import { colors } from '../core/theme';
 import { ErrorBoundary } from '../core/ui';
 import { SessionProvider } from '../modules/auth/SessionContext';
+import { OfflineProvider } from '../modules/offline/OfflineContext';
 import { MatchFilterProvider } from '../modules/partidas/FilterContext';
 
 // Antes de qualquer render, para capturar erro de inicialização (RNF08).
@@ -21,9 +22,12 @@ export default function App() {
         <ErrorBoundary>
           <I18nProvider>
             <SessionProvider>
-              <MatchFilterProvider>
-                <RootNavigator />
-              </MatchFilterProvider>
+              {/* Sprint 3 — offline: conexão, fila, sincronização e backup. */}
+              <OfflineProvider>
+                <MatchFilterProvider>
+                  <RootNavigator />
+                </MatchFilterProvider>
+              </OfflineProvider>
             </SessionProvider>
           </I18nProvider>
         </ErrorBoundary>

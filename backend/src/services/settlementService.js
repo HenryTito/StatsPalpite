@@ -4,6 +4,8 @@ const { Op, QueryTypes } = require('sequelize');
 
 const logger = require('../config/logger');
 const { sequelize, Match, Prediction, User, RankingChange } = require('../models');
+const achievementService = require('./gamification/achievementService');
+const challengeService = require('./gamification/challengeService');
 
 /**
  * Apuração de palpites (RF09) e registro das mudanças de ranking (RF84).
@@ -78,7 +80,7 @@ async function positions(transaction) {
 async function settleMatch(matchId) {
   return sequelize.transaction(async (transaction) => {
     const match = await Match.findByPk(matchId, { transaction });
-    const empty = { matchId, settled: 0, won: 0, lost: 0, exact: 0, cancelled: 0 };
+    const empty = { matchId, settled: 0, won: 0, lost: 0, exact: 0, cancelled: 0, bonus: 0 };
     if (!match) return empty;
 
     // Partida cancelada: os palpites perdem o objeto e são cancelados, sem pontos.
@@ -120,6 +122,14 @@ async function settleMatch(matchId) {
       }
     }
 
+    // RF61: pontos extras do desafio diário. Entram antes do cálculo das
+    // posições para que a mudança de ranking já inclua o bônus.
+    const bonus = await challengeService.bonusFor(match, pending, { transaction });
+    for (const [userId, points] of bonus) {
+      credit.set(userId, (credit.get(userId) ?? 0) + points);
+      tally.bonus += 1;
+    }
+
     for (const [userId, points] of credit) {
       await User.increment({ points }, { where: { id: userId }, transaction });
     }
@@ -142,6 +152,12 @@ async function settleMatch(matchId) {
       });
     });
     if (changes.length) await RankingChange.bulkCreate(changes, { transaction });
+
+    // RF19: conquistas de quem palpitou e de quem mudou de posição.
+    await achievementService.syncMany(
+      [...pending.map((prediction) => prediction.userId), ...changes.map((c) => c.userId)],
+      { transaction },
+    );
 
     return tally;
   });

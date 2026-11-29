@@ -15,6 +15,7 @@ const {
   MatchEvent,
 } = require('../models');
 const { getIngestionEngine } = require('../providers');
+const venueGeocodingService = require('./venueGeocodingService');
 
 /**
  * Leva os DTOs do motor de ingestão para o banco (B008).
@@ -42,11 +43,16 @@ async function upsertLeagues(dtos, transaction) {
 
 async function upsertVenues(dtos, transaction) {
   for (const dto of dtos) {
+    // Fonte sem coordenadas (Football-Data) não apaga as que a geocodificação
+    // já encontrou: campo nulo no DTO é "não sei", não "apague".
+    const known = Object.fromEntries(
+      Object.entries(dto).filter(([, value]) => value !== null && value !== undefined),
+    );
     await Venue.findOrCreate({
       where: { externalId: dto.externalId },
       defaults: dto,
       transaction,
-    }).then(([venue, created]) => (created ? venue : venue.update(dto, { transaction })));
+    }).then(([venue, created]) => (created ? venue : venue.update(known, { transaction })));
   }
   return Venue.findAll({ transaction });
 }
@@ -259,7 +265,12 @@ async function assertSameCatalog(catalog, engine) {
  *
  * @param {{from?: Date, to?: Date, engine?: object}} options
  */
-async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
+async function syncAll({
+  from,
+  to,
+  engine = getIngestionEngine(),
+  geocode = process.env.NODE_ENV !== 'test',
+} = {}) {
   const startedAt = Date.now();
 
   // Uma fonte só para todo o catálogo: misturar duas quebra as chaves externas.
@@ -310,6 +321,14 @@ async function syncAll({ from, to, engine = getIngestionEngine() } = {}) {
       events,
     };
   });
+
+  // RF15: coordenadas dos estádios novos, fora da transação (é rede, e lenta).
+  // Nos testes não há rede: a fonte local já traz as coordenadas.
+  if (geocode) {
+    summary.geocoding = await venueGeocodingService
+      .geocodeMissingVenues()
+      .catch((error) => ({ error: error.message }));
+  }
 
   const durationMs = Date.now() - startedAt;
   logger.info('sincronização concluída', { ...summary, source, durationMs });

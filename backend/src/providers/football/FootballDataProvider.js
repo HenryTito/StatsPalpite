@@ -2,6 +2,7 @@
 
 const FootballProvider = require('./FootballProvider');
 const { getJson } = require('../http');
+const { countryCodeOf } = require('../countryCodes');
 
 const BASE_URL = 'https://api.football-data.org/v4';
 
@@ -118,9 +119,44 @@ class FootballDataProvider extends FootballProvider {
       }));
   }
 
+  /**
+   * A API devolve o estádio só como texto, sem id nem coordenadas, e o
+   * endereço da sede do clube. Viram um VenueDTO com chave derivada do nome
+   * (dois clubes no mesmo estádio, como Flamengo e Fluminense, dividem um
+   * registro); as coordenadas vêm depois, pela geocodificação (RF15).
+   */
   async fetchVenues() {
-    // A API devolve o estádio apenas como texto, sem id nem coordenadas.
-    return [];
+    const venues = new Map();
+    for (const code of this.competitions) {
+      (await this.competitionTeams(code)).forEach((team) => {
+        const externalId = venueKeyOf(team);
+        if (!externalId || venues.has(externalId)) return;
+        venues.set(externalId, {
+          externalId,
+          name: team.venue.trim(),
+          city: null,
+          capacity: null,
+          latitude: null,
+          longitude: null,
+          openedYear: null,
+          address: team.address ?? null,
+          countryCode: countryCodeOf(team.area?.code),
+        });
+      });
+    }
+    return [...venues.values()];
+  }
+
+  /** Estádio do mandante, pelo id do time no Football-Data. */
+  async homeVenueIndex() {
+    const index = new Map();
+    for (const code of this.competitions) {
+      (await this.competitionTeams(code)).forEach((team) => {
+        const key = venueKeyOf(team);
+        if (key) index.set(String(team.id), key);
+      });
+    }
+    return index;
   }
 
   async fetchTeams() {
@@ -134,7 +170,7 @@ class FootballDataProvider extends FootballProvider {
           country: team.area?.name ?? null,
           logoUrl: team.crest ?? null,
           leagueExternalId: code,
-          venueExternalId: null,
+          venueExternalId: venueKeyOf(team),
           coachName: team.coach?.name ?? null,
         });
       });
@@ -167,6 +203,8 @@ class FootballDataProvider extends FootballProvider {
 
   async fetchMatches({ from, to } = {}) {
     const matches = [];
+    // A API não diz onde o jogo acontece; o estádio do mandante é a melhor aproximação.
+    const homeVenues = await this.homeVenueIndex().catch(() => new Map());
     for (const code of this.competitions) {
       const body = await this.request(`/competitions/${code}/matches`, {
         dateFrom: from ? from.toISOString().slice(0, 10) : undefined,
@@ -178,7 +216,7 @@ class FootballDataProvider extends FootballProvider {
           leagueExternalId: code,
           homeTeamExternalId: String(match.homeTeam.id),
           awayTeamExternalId: String(match.awayTeam.id),
-          venueExternalId: null,
+          venueExternalId: homeVenues.get(String(match.homeTeam.id)) ?? null,
           refereeExternalId: match.referees?.[0]?.id ? String(match.referees[0].id) : null,
           kickoffAt: match.utcDate,
           status: STATUS_MAP[match.status] ?? 'scheduled',
@@ -206,4 +244,18 @@ class FootballDataProvider extends FootballProvider {
   }
 }
 
+/** Chave estável do estádio a partir do nome: "fd-venue:allianz-parque". */
+function venueKeyOf(team) {
+  const name = team?.venue?.trim();
+  if (!name) return null;
+  const slug = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug ? `fd-venue:${slug}`.slice(0, 64) : null;
+}
+
 module.exports = FootballDataProvider;
+module.exports.venueKeyOf = venueKeyOf;

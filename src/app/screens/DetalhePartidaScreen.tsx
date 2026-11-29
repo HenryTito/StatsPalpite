@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FavoriteStar } from './partida/FavoriteStar';
 import { Placar } from './partida/Placar';
-import { ApiError } from '../../core/api/ApiError';
 import type { MatchDetail } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
 import { useCountdown } from '../../core/hooks/useCountdown';
@@ -24,10 +23,9 @@ import {
   TopBar,
   type ComparisonMetric,
 } from '../../core/ui';
-import {
-  matchRepository,
-  predictionRepository,
-} from '../../infrastructure/repositories/apiRepositories';
+import { predictionRepository } from '../../infrastructure/repositories/apiRepositories';
+import { CachedNotice } from '../../modules/offline/CachedNotice';
+import { useMatchDetail } from '../../modules/offline/useMatchDetail';
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import { sharePredictionCard } from '../../modules/share/sharePrediction';
 import type { RootStackParamList } from '../navigation/types';
@@ -100,13 +98,8 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
   const shareRef = useRef<View>(null);
   const [secao, setSecao] = useState<Secao>('overview');
 
-  const { data, loading, error, reload } = useAsync(
-    () =>
-      matchId
-        ? matchRepository.detail(matchId)
-        : Promise.reject(new ApiError('Partida não informada', 400, 'MISSING_MATCH_ID')),
-    [matchId],
-  );
+  // Sprint 3 — offline: com rede, busca e guarda no SQLite; sem rede, usa a cópia (RF05).
+  const { data, loading, error, reload, cachedAt } = useMatchDetail(matchId);
   const countdown = useCountdown(data?.kickoffAt ?? null);
 
   // Quem já palpitou não deve ver "Fazer palpite": a API recusaria com
@@ -177,6 +170,7 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
     >
       <AsyncBoundary loading={loading} error={error} hasData={data !== null} onRetry={reload}>
         {data ? <Placar detail={data} /> : null}
+        <CachedNotice cachedAt={cachedAt} />
 
         {data ? (
           <ScrollView

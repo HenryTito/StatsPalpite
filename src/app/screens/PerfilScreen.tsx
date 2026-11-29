@@ -30,7 +30,11 @@ type ProfileLink = {
     | 'MapaEstadios'
     // Sprint 3 — notificações
     | 'Notificacoes'
-    | 'Favoritos';
+    | 'Favoritos'
+    // Sprint 3 — offline/gamificação
+    | 'Conquistas'
+    | 'Pratica'
+    | 'Offline';
   badge?: number;
 };
 
@@ -54,6 +58,10 @@ export function PerfilScreen() {
       badge: unreadNotifications,
     },
     { icon: 'star', label: t('profileLinks.favorites'), route: 'Favoritos' },
+    // Sprint 3 — offline/gamificação
+    { icon: 'trophy', label: t('profileLinks.achievements'), route: 'Conquistas' },
+    { icon: 'replay', label: t('profileLinks.practice'), route: 'Pratica' },
+    { icon: 'lock', label: t('profileLinks.offline'), route: 'Offline' },
   ];
 
   const { data, loading, error, reload } = useAsync(

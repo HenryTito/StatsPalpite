@@ -2,9 +2,12 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AnalysisPanel } from './palpites/AnalysisPanel';
+import { BudgetBar } from './palpites/BudgetBar';
 import { Stepper } from './palpites/Stepper';
+import { mensagemDeErro } from './palpites/erroPalpite';
 import { ApiError } from '../../core/api/ApiError';
-import type { PredictionChoice } from '../../core/api/types';
+import type { PredictionChoice, PredictionInput } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
 import { useI18n } from '../../core/i18n';
 import { colors, radius, spacing } from '../../core/theme';
@@ -24,6 +27,10 @@ import {
   matchRepository,
   predictionRepository,
 } from '../../infrastructure/repositories/apiRepositories';
+import { CachedNotice } from '../../modules/offline/CachedNotice';
+import { useOffline } from '../../modules/offline/OfflineContext';
+import { isStale } from '../../modules/offline/domain/sync';
+import { useMatchDetail } from '../../modules/offline/useMatchDetail';
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import {
   ajustarPlacar,
@@ -36,9 +43,6 @@ import {
   type Placar,
 } from '../../modules/palpites/domain/regrasPalpite';
 import type { RootStackParamList } from '../navigation/types';
-import { AnalysisPanel } from './palpites/AnalysisPanel';
-import { BudgetBar } from './palpites/BudgetBar';
-import { mensagemDeErro } from './palpites/erroPalpite';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RegistrarPalpite'>;
 
@@ -74,18 +78,10 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
 
   // A tela precisa saber QUAL partida está sendo palpitada: os nomes dos
   // times vêm da API, não de uma lista fixa no código.
-  const {
-    data: partida,
-    loading,
-    error,
-    reload,
-  } = useAsync(
-    () =>
-      matchId
-        ? matchRepository.detail(matchId)
-        : Promise.reject(new ApiError('Partida não informada', 400, 'MISSING_MATCH_ID')),
-    [matchId],
-  );
+  // Sprint 3 — offline: sem rede, a partida vem da cópia local (RF05).
+  const { data: partida, loading, error, reload, cachedAt } = useMatchDetail(matchId);
+  const offline = useOffline();
+  const semRede = !offline.isOnline || cachedAt !== null;
 
   const orcamento = useAsync(() => predictionRepository.budget(), []);
   // A análise falhar não impede palpitar: a seção apenas some com um aviso.
@@ -133,19 +129,36 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
 
   const situacao = orcamento.data ? avaliarOrcamento(orcamento.data, pontos) : null;
 
+  /** RF52: sem rede, o palpite vai para a fila e sai sozinho quando a conexão voltar. */
+  const guardarParaDepois = async (input: PredictionInput) => {
+    const rotulo = `${partida?.homeTeam?.name ?? '—'} x ${partida?.awayTeam?.name ?? '—'} · ${nomes[escolha]} · ${pontos} pts`;
+    await offline.enqueuePrediction(input, rotulo);
+    navigation.replace('Offline');
+  };
+
   const confirmar = async () => {
     setEnviando(true);
     setErro(null);
+    const input: PredictionInput = {
+      matchId,
+      choice: escolha,
+      stake: pontos,
+      predictedScore: placar ?? undefined,
+      justification: justificativa.trim() || undefined,
+    };
     try {
-      await predictionRepository.create({
-        matchId,
-        choice: escolha,
-        stake: pontos,
-        predictedScore: placar ?? undefined,
-        justification: justificativa.trim() || undefined,
-      });
+      if (semRede) {
+        await guardarParaDepois(input);
+        return;
+      }
+      await predictionRepository.create(input);
       navigation.popTo('Tabs', { screen: 'MeusPalpites' });
     } catch (caught) {
+      // O NetInfo pode dizer "conectado" com o servidor fora do alcance.
+      if (caught instanceof ApiError && caught.isNetworkError) {
+        await guardarParaDepois(input);
+        return;
+      }
       setErro(mensagemDeErro(caught, t));
       // O orçamento pode ter mudado em outra tela; a mensagem precisa do número atual.
       if (caught instanceof ApiError && caught.code === 'DAILY_BUDGET_EXCEEDED') orcamento.reload();
@@ -165,7 +178,10 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
         : null;
   const estouraOrcamento = situacao !== null && !situacao.cabe;
   const placarInvalido = placar !== null && !placarCoerente(escolha, placar);
-  const bloqueado = enviando || !partida || fechada || estouraOrcamento || placarInvalido;
+  // RF68: com a cópia local passada de 48 h, não dá para palpitar com segurança.
+  const dadoVelho = cachedAt !== null && isStale(cachedAt);
+  const bloqueado =
+    enviando || !partida || fechada || estouraOrcamento || placarInvalido || dadoVelho;
 
   const titulo = partida
     ? `${partida.homeTeam?.name} x ${partida.awayTeam?.name}`
@@ -178,7 +194,13 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
       footer={
         <BottomBar>
           <Button
-            label={enviando ? t('prediction.sending') : t('prediction.confirm')}
+            label={
+              enviando
+                ? t('prediction.sending')
+                : semRede
+                  ? t('offline.prediction.saveOffline')
+                  : t('prediction.confirm')
+            }
             onPress={bloqueado ? undefined : confirmar}
             disabled={bloqueado}
           />
@@ -188,6 +210,10 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
       <AsyncBoundary loading={loading} error={error} hasData={partida !== null} onRetry={reload}>
         {partida ? (
           <>
+            <CachedNotice cachedAt={cachedAt} />
+            {semRede ? (
+              <Text style={styles.offlineHint}>{t('offline.prediction.queued')}</Text>
+            ) : null}
             {orcamento.data ? <BudgetBar budget={orcamento.data} stake={pontos} /> : null}
 
             <FieldLabel>{t('prediction.whoWins')}</FieldLabel>
@@ -335,6 +361,7 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  offlineHint: { fontSize: 13, color: colors.warn, lineHeight: 19 },
   content: { paddingBottom: spacing.xxxl },
   option: {
     height: 52,

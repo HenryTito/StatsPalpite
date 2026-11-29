@@ -36,6 +36,9 @@ export type RootStackParamList = {
   Notificacoes: undefined;
   PreferenciasNotificacoes: undefined;
   Favoritos: undefined;
+  // Sprint 3 — offline/gamificação
+  Conquistas: undefined;
+  Pratica: undefined;
 };
 
 declare global {

@@ -259,4 +259,8 @@ router.post(
   systemController.snapshotRanking,
 );
 
+// Sprint 3 — offline/gamificação
+router.use(require('./gamification'));
+router.use(require('./sync'));
+
 module.exports = router;

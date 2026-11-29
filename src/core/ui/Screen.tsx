@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useScreenBanner } from './ScreenBanner';
 import { colors, spacing } from '../theme';
 
 type Props = {
@@ -30,6 +31,8 @@ export function Screen({
   brand = false,
 }: Props) {
   const insets = useSafeAreaInsets();
+  // RF32: faixa de conexão, quando houver, acima do header de qualquer tela.
+  const banner = useScreenBanner();
   const body = scroll ? (
     <ScrollView
       style={styles.flex}
@@ -45,6 +48,7 @@ export function Screen({
   return (
     <SafeAreaView style={styles.root} edges={brand ? ['bottom'] : ['top', 'bottom']}>
       {brand ? <View style={[styles.brandTop, { height: insets.top }]} /> : null}
+      {banner}
       {header}
       {body}
       {footer}

@@ -1,4 +1,7 @@
 import { notificacoesStrings } from './features/notificacoes';
+// Sprint 3 — offline/gamificação
+import { gamificacaoStrings } from './features/gamificacao';
+import { offlineStrings } from './features/offline';
 import { palpiteStrings } from './features/palpite';
 import { partidaStrings } from './features/partida';
 import { rankingStrings } from './features/ranking';
@@ -402,6 +405,9 @@ const FEATURES = [
   rankingStrings,
   // Sprint 3 — notificações
   notificacoesStrings,
+  // Sprint 3 — offline/gamificação
+  offlineStrings,
+  gamificacaoStrings,
 ];
 
 export const translations = {
