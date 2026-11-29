@@ -51,6 +51,9 @@ module.exports = {
     checkIntervalMinutes: env.isTest ? 0 : int('WEEKLY_REPORT_CHECK_MINUTES', 60),
   },
 
+  /** RESPONSE_CACHE=off desliga o cache de resposta (usado no teste de carga comparativo). */
+  responseCache: process.env.RESPONSE_CACHE !== 'off',
+
   redis: {
     /** Vazio desliga o Redis; o cache fica em memória. */
     url: env.isTest ? process.env.REDIS_URL_TEST || '' : process.env.REDIS_URL || '',

@@ -1,5 +1,6 @@
 'use strict';
 
+const settings = require('../config/complementares');
 const { getSharedCache } = require('../providers/cache/shared');
 
 /**
@@ -14,7 +15,7 @@ const { getSharedCache } = require('../providers/cache/shared');
  */
 function cacheResponse({ ttlSeconds, prefix }) {
   return async (req, res, next) => {
-    if (req.method !== 'GET') return next();
+    if (req.method !== 'GET' || !settings.responseCache) return next();
     const key = `http:${prefix}:${req.originalUrl}`;
     const cache = getSharedCache();
 

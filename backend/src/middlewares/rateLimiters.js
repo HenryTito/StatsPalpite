@@ -32,6 +32,13 @@ function createAuthLimiter({ enabled = !env.isTest } = {}) {
   });
 }
 
+/**
+ * Teste de carga (RNF02): o teste sintético sai de um IP só e bateria no teto
+ * de 120/min no primeiro segundo, medindo o limitador em vez da API.
+ * LOAD_TEST=true desliga só o teto geral, e é recusado em produção.
+ */
+const loadTest = !env.isProduction && process.env.LOAD_TEST === 'true';
+
 /** Teto geral da API. */
 function createGlobalLimiter() {
   return rateLimit({
@@ -39,7 +46,7 @@ function createGlobalLimiter() {
     limit: 120,
     standardHeaders: true,
     legacyHeaders: false,
-    skip: skipInTests,
+    skip: () => skipInTests() || loadTest,
   });
 }
 

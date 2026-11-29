@@ -46,6 +46,25 @@ let heartbeatTimer = null;
 const rooms = new Map();
 /** matchId → assinatura do último estado enviado */
 const lastState = new Map();
+/** matchId → { at, promise } da última leitura da linha do tempo. */
+const timelineMemo = new Map();
+/** Quanto tempo uma leitura serve a quem acaba de entrar na sala. */
+const SNAPSHOT_REUSE_MS = 3000;
+
+/**
+ * Lê a linha do tempo compartilhando a leitura: 2.000 pessoas abrindo a mesma
+ * partida no apito inicial fariam 2.000 consultas iguais ao banco; assim fazem
+ * uma. A promessa fica guardada enquanto corre, então chegadas simultâneas
+ * esperam a mesma consulta.
+ */
+function loadTimeline(matchId) {
+  const memo = timelineMemo.get(matchId);
+  if (memo && Date.now() - memo.at < SNAPSHOT_REUSE_MS) return memo.promise;
+  const promise = eventService.getTimeline(matchId);
+  timelineMemo.set(matchId, { at: Date.now(), promise });
+  promise.catch(() => timelineMemo.delete(matchId));
+  return promise;
+}
 
 function send(socket, message) {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -104,6 +123,7 @@ function leaveRoom(socket, matchId) {
   if (!room.size) {
     rooms.delete(matchId);
     lastState.delete(matchId);
+    timelineMemo.delete(matchId);
   }
 }
 
@@ -122,7 +142,7 @@ async function subscribe(socket, matchId) {
   }
   let timeline;
   try {
-    timeline = await eventService.getTimeline(matchId);
+    timeline = await loadTimeline(matchId);
   } catch (error) {
     send(socket, { type: 'error', code: 'MATCH_NOT_FOUND', message: error.message });
     return;
@@ -200,8 +220,9 @@ async function handleMessage(socket, raw) {
 async function pollRooms() {
   for (const matchId of [...rooms.keys()]) {
     try {
+      timelineMemo.delete(matchId);
       // eslint-disable-next-line no-await-in-loop
-      const timeline = await eventService.getTimeline(matchId);
+      const timeline = await loadTimeline(matchId);
       const state = lastState.get(matchId) || { signature: '', eventIds: new Set() };
       const current = signature(timeline);
       if (current === state.signature) continue;
@@ -294,6 +315,7 @@ function close() {
   heartbeatTimer = null;
   rooms.clear();
   lastState.clear();
+  timelineMemo.clear();
   if (wss) {
     wss.clients.forEach((socket) => socket.terminate());
     wss.close();
