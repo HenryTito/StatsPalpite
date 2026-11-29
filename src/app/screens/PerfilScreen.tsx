@@ -99,6 +99,11 @@ export function PerfilScreen() {
     await saveThemePreference(preferencia);
     setAviso({ texto: t('preferences.themeApplying'), erro: false });
     try {
+      // Recarregar com uma atualização de tela ainda em montagem derruba o
+      // processo (SIGSEGV em MountingCoordinator::pullTransaction, visto no
+      // development build). O intervalo deixa o React terminar de montar o
+      // aviso e a seleção antes de o JS ser descartado.
+      await new Promise((resolve) => setTimeout(resolve, 600));
       await reloadAppAsync('tema');
     } catch {
       setAviso({ texto: t('preferences.themeReopen'), erro: false });
