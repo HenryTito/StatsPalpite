@@ -4,13 +4,13 @@ Grupos privados, áudio do palpite, palpite ao vivo por WebSocket, relatório
 semanal em PDF e o cache do RNF02. O teste de carga está em
 [carga.md](carga.md).
 
-| Item | Req. | Nível | Onde | Verificação |
-|---|---|---|---|---|
-| B099 | RF23 | Mínimo | `groupService`, rotas `/groups`, telas `Grupos` e `Grupo` (Perfil → Grupos privados) | convite por código, só o dono vê e troca o código, ranking que começa no dia da entrada, herança do grupo quando o dono sai, `CHECK` de nome e de formato do código |
-| B100 | RF50 | Mínimo | `audioService`, `providers/storage`, `POST/GET/DELETE /predictions/:id/audio`, `GravadorAudio` no registro do palpite, `AudioPlayerButton` no feed e na aba Galera | 30 s no máximo (aparelho para sozinho; API e banco recusam acima), 1 MB, assinatura do arquivo conferida, só o dono grava ou apaga, regravar apaga o arquivo antigo |
-| B101 | RF51 | Demonstrativo | `realtime/liveChannel.js` em `/api/v1/live`, `liveService`, `useCanalAoVivo`, `PalpiteAoVivo` na tela ao vivo | handshake recusado sem token (401 antes do upgrade), snapshot ao entrar, placar empurrado, palpite do próximo gol transmitido a todos, rota REST de fallback |
-| B102 | RF40 | Mínimo | `reportService` (pdfkit + nodemailer), job no `scheduler`, `PUT /reports/weekly/preference`, `GET /reports/weekly/preview`, `POST /admin/reports/weekly/send`, bloco no Perfil | PDF real gerado no teste, janela semanal, envio único por semana, admin dispara agora, caixa de saída quando falta SMTP |
-| B103 | RNF02 | Demonstrativo | `RedisTtlCache`, `middlewares/responseCache.js`, índices `users_ranking_order_idx` e `predictions_match_created_idx`, `scripts/load-test.js`, `scripts/ws-load-test.js` | Redis ausente, fora do ar e falhando no meio do comando caem para memória sem erro; `X-Cache: HIT` na segunda chamada; números em [carga.md](carga.md) |
+| Item | Req.  | Nível         | Onde                                                                                                                                                                           | Verificação                                                                                                                                                         |
+| ---- | ----- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B099 | RF23  | Mínimo        | `groupService`, rotas `/groups`, telas `Grupos` e `Grupo` (Perfil → Grupos privados)                                                                                           | convite por código, só o dono vê e troca o código, ranking que começa no dia da entrada, herança do grupo quando o dono sai, `CHECK` de nome e de formato do código |
+| B100 | RF50  | Mínimo        | `audioService`, `providers/storage`, `POST/GET/DELETE /predictions/:id/audio`, `GravadorAudio` no registro do palpite, `AudioPlayerButton` no feed e na aba Galera             | 30 s no máximo (aparelho para sozinho; API e banco recusam acima), 1 MB, assinatura do arquivo conferida, só o dono grava ou apaga, regravar apaga o arquivo antigo |
+| B101 | RF51  | Demonstrativo | `realtime/liveChannel.js` em `/api/v1/live`, `liveService`, `useCanalAoVivo`, `PalpiteAoVivo` na tela ao vivo                                                                  | handshake recusado sem token (401 antes do upgrade), snapshot ao entrar, placar empurrado, palpite do próximo gol transmitido a todos, rota REST de fallback        |
+| B102 | RF40  | Mínimo        | `reportService` (pdfkit + nodemailer), job no `scheduler`, `PUT /reports/weekly/preference`, `GET /reports/weekly/preview`, `POST /admin/reports/weekly/send`, bloco no Perfil | PDF real gerado no teste, janela semanal, envio único por semana, admin dispara agora, caixa de saída quando falta SMTP                                             |
+| B103 | RNF02 | Demonstrativo | `RedisTtlCache`, `middlewares/responseCache.js`, índices `users_ranking_order_idx` e `predictions_match_created_idx`, `scripts/load-test.js`, `scripts/ws-load-test.js`        | Redis ausente, fora do ar e falhando no meio do comando caem para memória sem erro; `X-Cache: HIT` na segunda chamada; números em [carga.md](carga.md)              |
 
 Testes: `backend/tests/integration/sprint3-complementares.test.js` (31 casos)
 e `tests/modules/complementares.test.ts` no app (8 casos).
@@ -55,9 +55,9 @@ palpites apagados não são varridos do disco.
 Um único WebSocket por aparelho em `/api/v1/live`. Todas as mensagens levam o
 `matchId`; o app se inscreve na partida que está olhando.
 
-| Direção | Mensagens |
-|---|---|
-| app → servidor | `subscribe`, `unsubscribe`, `pick` (`home`/`away`/`none`), `ping` |
+| Direção        | Mensagens                                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| app → servidor | `subscribe`, `unsubscribe`, `pick` (`home`/`away`/`none`), `ping`                                                     |
 | servidor → app | `welcome`, `snapshot`, `match` (placar, minuto, status), `events` (lances novos), `picks` (contagem), `error`, `pong` |
 
 - O token é conferido no `upgrade`, antes de o socket abrir (cabeçalho
@@ -71,6 +71,7 @@ Um único WebSocket por aparelho em `/api/v1/live`. Todas as mensagens levam o
   (memo de 3 s), o que dobrou a vazão de entrada no teste com 2.000 sockets.
 
 **Limitações (Demonstrativo):**
+
 - O palpite ao vivo não vale ponto. Apurar "próximo gol" exige o minuto de
   cada gol em tempo real, e a fonte gratuita não publica lances.
 - O placar é lido da mesma fonte do polling, a cada `LIVE_POLL_SECONDS` (15 s),

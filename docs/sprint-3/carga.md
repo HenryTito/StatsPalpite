@@ -21,19 +21,20 @@ carga sintético com números reais, e a limitação de infraestrutura declarada
 
 `node scripts/load-test.js --url http://127.0.0.1:3344 --connections 100 --duration 10`
 
-| Cenário | Com cache: req/s | p50 | p99 | Sem cache: req/s | p50 | p99 |
-|---|---:|---:|---:|---:|---:|---:|
-| `GET /health` (consulta o banco) | 7.474 | 12 ms | 28 ms | 7.446 | 12 ms | 25 ms |
-| `GET /ranking?limit=50` | **14.263** | 6 ms | 13 ms | 2.495 | 38 ms | 67 ms |
-| `GET /matches?date=hoje` | **6.992** | 11 ms | 22 ms | 63 | 1.531 ms | 1.978 ms |
-| `GET /feed` (autenticado) | 233 | 418 ms | 648 ms | 220 | 380 ms | 1.719 ms |
-| `GET /ranking/me` (autenticado) | 1.060 | 89 ms | 142 ms | 1.079 | 86 ms | 151 ms |
+| Cenário                          | Com cache: req/s |    p50 |    p99 | Sem cache: req/s |      p50 |      p99 |
+| -------------------------------- | ---------------: | -----: | -----: | ---------------: | -------: | -------: |
+| `GET /health` (consulta o banco) |            7.474 |  12 ms |  28 ms |            7.446 |    12 ms |    25 ms |
+| `GET /ranking?limit=50`          |       **14.263** |   6 ms |  13 ms |            2.495 |    38 ms |    67 ms |
+| `GET /matches?date=hoje`         |        **6.992** |  11 ms |  22 ms |               63 | 1.531 ms | 1.978 ms |
+| `GET /feed` (autenticado)        |              233 | 418 ms | 648 ms |              220 |   380 ms | 1.719 ms |
+| `GET /ranking/me` (autenticado)  |            1.060 |  89 ms | 142 ms |            1.079 |    86 ms |   151 ms |
 
 Zero erros e zero respostas fora de 2xx em todos os cenários.
 
 "Sem cache" é a mesma API com `RESPONSE_CACHE=off`.
 
 **Leitura:**
+
 - O cache de resposta multiplica a vazão do ranking por 5,7 e a da lista de
   partidas por mais de 100. A lista de partidas é a rota mais cara da API:
   cada partida monta probabilidade, forma e tendência.
@@ -52,9 +53,9 @@ tempo até cada uma receber o estado inicial e o tempo para um palpite ao vivo
 chegar a todas.
 
 | Sockets | Todos conectados e com snapshot | Snapshot p50 | Snapshot p99 | Palpite → todos |
-|---:|---:|---:|---:|---:|
-| 500 | 0,53 s | 490 ms | 498 ms | 13 ms |
-| 2.000 | 1,18 s | 1.065 ms | 1.111 ms | 26 ms |
+| ------: | ------------------------------: | -----------: | -----------: | --------------: |
+|     500 |                          0,53 s |       490 ms |       498 ms |           13 ms |
+|   2.000 |                          1,18 s |     1.065 ms |     1.111 ms |           26 ms |
 
 Antes de compartilhar a leitura da partida entre quem entra junto, 2.000
 sockets levavam 2,04 s (p50 1.921 ms): cada inscrição consultava o banco. O
