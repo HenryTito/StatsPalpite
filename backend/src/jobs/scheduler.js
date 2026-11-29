@@ -3,6 +3,7 @@
 const env = require('../config/env');
 const logger = require('../config/logger');
 const ingestionService = require('../services/ingestionService');
+const notificationEngine = require('../services/notificationEngine');
 const rankingService = require('../services/rankingService');
 const settlementService = require('../services/settlementService');
 const tipService = require('../services/tipService');
@@ -52,9 +53,23 @@ async function syncRecent() {
   }
 }
 
+/** Motor de notificações (B067): uma passada por intervalo, sem sobreposição. */
+let notifying = false;
+async function notify() {
+  if (notifying) return;
+  notifying = true;
+  try {
+    await notificationEngine.run();
+  } catch (error) {
+    logger.error('motor de notificações falhou', { error: error.message });
+  } finally {
+    notifying = false;
+  }
+}
+
 function start() {
   stop();
-  const { settleIntervalMinutes, syncIntervalMinutes } = env.jobs;
+  const { settleIntervalMinutes, syncIntervalMinutes, notifyIntervalMinutes } = env.jobs;
 
   if (settleIntervalMinutes > 0) {
     timers.push(setInterval(settleAndSnapshot, settleIntervalMinutes * 60000));
@@ -65,8 +80,16 @@ function start() {
     timers.push(setInterval(syncRecent, syncIntervalMinutes * 60000));
   }
 
+  if (notifyIntervalMinutes > 0) {
+    timers.push(setInterval(notify, notifyIntervalMinutes * 60000));
+  }
+
   timers.forEach((timer) => timer.unref());
-  logger.info('jobs agendados', { settleIntervalMinutes, syncIntervalMinutes });
+  logger.info('jobs agendados', {
+    settleIntervalMinutes,
+    syncIntervalMinutes,
+    notifyIntervalMinutes,
+  });
 }
 
 function stop() {
@@ -74,4 +97,4 @@ function stop() {
   timers = [];
 }
 
-module.exports = { start, stop, settleAndSnapshot, syncRecent };
+module.exports = { start, stop, settleAndSnapshot, syncRecent, notify };

@@ -117,6 +117,13 @@ module.exports = {
   jobs: {
     settleIntervalMinutes: isTest ? 0 : int('SETTLE_INTERVAL_MINUTES', 5),
     syncIntervalMinutes: isTest ? 0 : int('SYNC_INTERVAL_MINUTES', 30),
+    /** Motor de notificações (B067). */
+    notifyIntervalMinutes: isTest ? 0 : int('NOTIFY_INTERVAL_MINUTES', 1),
+  },
+
+  /** Push pelo FCM (B067). Sem conta de serviço, os alertas só ficam na caixa. */
+  push: {
+    firebaseServiceAccount: isTest ? '' : process.env.FIREBASE_SERVICE_ACCOUNT || '',
   },
 
   http: {

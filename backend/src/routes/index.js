@@ -18,6 +18,9 @@ const { validate } = require('../middlewares/validate');
 
 const router = Router();
 
+// Sprint 3 — notificações, favoritos e times observados (Motor 6)
+router.use(require('./notifications'));
+
 // Limite estreito nas rotas de credencial; desligado em teste.
 const authLimiter = createAuthLimiter();
 
