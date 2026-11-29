@@ -39,6 +39,9 @@ export function PainelAdminScreen({ navigation }: Props) {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            // O ScrollView cresce para ocupar o espaço livre por padrão; no
+            // cabeçalho isso empurrava o conteúdo para o pé da tela.
+            style={styles.chipsScroll}
             contentContainerStyle={styles.chips}
           >
             {SECOES.map((item) => (
@@ -74,6 +77,7 @@ export function PainelAdminScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  chipsScroll: { flexGrow: 0 },
   chips: { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, gap: spacing.sm },
   content: { paddingBottom: spacing.xxxl },
   section: { gap: spacing.md },
