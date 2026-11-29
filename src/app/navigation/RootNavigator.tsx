@@ -75,6 +75,13 @@ const ReplayPalpiteScreen = lazyScreen(() =>
 const EstatisticasScreen = lazyScreen(() =>
   import('../screens/EstatisticasScreen').then((m) => ({ default: m.EstatisticasScreen })),
 );
+// Sprint 3 — complementares
+const GruposScreen = lazyScreen(() =>
+  import('../screens/grupos/GruposScreen').then((m) => ({ default: m.GruposScreen })),
+);
+const GrupoScreen = lazyScreen(() =>
+  import('../screens/grupos/GrupoScreen').then((m) => ({ default: m.GrupoScreen })),
+);
 const HistoricoRankingScreen = lazyScreen(() =>
   import('../screens/HistoricoRankingScreen').then((m) => ({
     default: m.HistoricoRankingScreen,
@@ -154,6 +161,9 @@ export function RootNavigator() {
             <Stack.Screen name="HistoricoRanking" component={HistoricoRankingScreen} />
             <Stack.Screen name="BuscarUsuarios" component={BuscarUsuariosScreen} />
             <Stack.Screen name="PerfilUsuario" component={PerfilUsuarioScreen} />
+            {/* Sprint 3 — complementares */}
+            <Stack.Screen name="Grupos" component={GruposScreen} />
+            <Stack.Screen name="Grupo" component={GrupoScreen} />
             <Stack.Group screenOptions={{ presentation: 'modal' }}>
               <Stack.Screen name="Filtros" component={FiltrosScreen} />
               <Stack.Screen name="RegistrarPalpite" component={RegistrarPalpiteScreen} />

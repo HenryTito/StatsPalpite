@@ -2,7 +2,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AnalysisPanel } from './palpites/AnalysisPanel';
+import { BudgetBar } from './palpites/BudgetBar';
+import { GravadorAudio, type AudioGravado } from './palpites/GravadorAudio';
 import { Stepper } from './palpites/Stepper';
+import { mensagemDeErro } from './palpites/erroPalpite';
 import { ApiError } from '../../core/api/ApiError';
 import type { PredictionChoice } from '../../core/api/types';
 import { useAsync } from '../../core/hooks/useAsync';
@@ -24,6 +28,7 @@ import {
   matchRepository,
   predictionRepository,
 } from '../../infrastructure/repositories/apiRepositories';
+import { audioRepository } from '../../infrastructure/repositories/complementaresRepositories';
 import { janelaPalpite } from '../../modules/palpites/domain/janelaPalpite';
 import {
   ajustarPlacar,
@@ -36,9 +41,6 @@ import {
   type Placar,
 } from '../../modules/palpites/domain/regrasPalpite';
 import type { RootStackParamList } from '../navigation/types';
-import { AnalysisPanel } from './palpites/AnalysisPanel';
-import { BudgetBar } from './palpites/BudgetBar';
-import { mensagemDeErro } from './palpites/erroPalpite';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RegistrarPalpite'>;
 
@@ -63,6 +65,10 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
   const [placar, setPlacar] = useState<Placar | null>(null);
   const [avisoPlacar, setAvisoPlacar] = useState<string | null>(null);
   const [justificativa, setJustificativa] = useState('');
+  // RF50 (Sprint 3): áudio opcional, enviado depois que o palpite é salvo.
+  const [audio, setAudio] = useState<AudioGravado | null>(null);
+  /** Palpite já salvo cujo áudio falhou: confirmar de novo só reenvia o áudio. */
+  const [palpiteSalvo, setPalpiteSalvo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pontosAnalise, setPontosAnalise] = useState(pontos);
@@ -136,14 +142,31 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
   const confirmar = async () => {
     setEnviando(true);
     setErro(null);
+    let salvoId = palpiteSalvo;
     try {
-      await predictionRepository.create({
-        matchId,
-        choice: escolha,
-        stake: pontos,
-        predictedScore: placar ?? undefined,
-        justification: justificativa.trim() || undefined,
-      });
+      if (!salvoId) {
+        const criado = await predictionRepository.create({
+          matchId,
+          choice: escolha,
+          stake: pontos,
+          predictedScore: placar ?? undefined,
+          justification: justificativa.trim() || undefined,
+        });
+        salvoId = criado.id;
+      }
+      if (audio) {
+        try {
+          await audioRepository.upload(salvoId, audio.uri, audio.durationMs);
+        } catch (falha) {
+          setPalpiteSalvo(salvoId);
+          setErro(
+            t('audio.uploadFailed', {
+              reason: falha instanceof ApiError ? falha.message : t('common.error'),
+            }),
+          );
+          return;
+        }
+      }
       navigation.popTo('Tabs', { screen: 'MeusPalpites' });
     } catch (caught) {
       setErro(mensagemDeErro(caught, t));
@@ -298,6 +321,7 @@ export function RegistrarPalpiteScreen({ navigation, route }: Props) {
             <Text style={styles.counter}>
               {justificativa.length}/{MAX_JUSTIFICATIVA}
             </Text>
+            <GravadorAudio value={audio} onChange={setAudio} />
 
             {(erro ?? avisoFechada) ? (
               <Text style={styles.erro}>{erro ?? avisoFechada}</Text>

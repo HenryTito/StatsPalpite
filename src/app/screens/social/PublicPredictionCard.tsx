@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AudioPlayerButton } from './AudioPlayerButton';
 import type { PublicPrediction } from '../../../core/api/types';
 import { useI18n } from '../../../core/i18n';
 import { colors, radius, spacing } from '../../../core/theme';
@@ -84,6 +85,7 @@ export function PublicPredictionCard({
       </View>
 
       {item.justification ? <Text style={styles.justification}>“{item.justification}”</Text> : null}
+      {item.audio ? <AudioPlayerButton audio={item.audio} /> : null}
 
       <View style={styles.actions}>
         <Pressable

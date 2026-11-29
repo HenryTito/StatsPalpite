@@ -18,11 +18,12 @@ import {
 import { rankingRepository } from '../../infrastructure/repositories/apiRepositories';
 import { useSession } from '../../modules/auth/SessionContext';
 import type { RootStackParamList } from '../navigation/types';
+import { RelatorioSemanal } from './grupos/RelatorioSemanal';
 
 type ProfileLink = {
   icon: IconName;
   label: string;
-  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking' | 'MapaEstadios';
+  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking' | 'MapaEstadios' | 'Grupos';
 };
 
 export function PerfilScreen() {
@@ -36,6 +37,8 @@ export function PerfilScreen() {
     { icon: 'list', label: t('profileLinks.history'), route: 'HistoricoRanking' },
     // RF49: na Sprint 1 o mapa só abria buscando um estádio.
     { icon: 'target', label: t('profileLinks.stadiums'), route: 'MapaEstadios' },
+    // Sprint 3 — complementares (RF23)
+    { icon: 'users', label: t('groups.entry'), route: 'Grupos' },
   ];
 
   const { data, loading, error, reload } = useAsync(
@@ -143,6 +146,9 @@ export function PerfilScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/* Sprint 3 — complementares (RF40) */}
+        <RelatorioSemanal />
 
         <SectionTitle style={styles.section}>{t('settings.language')}</SectionTitle>
         <View style={styles.languages}>

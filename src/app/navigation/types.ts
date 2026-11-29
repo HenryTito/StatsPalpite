@@ -32,6 +32,9 @@ export type RootStackParamList = {
   HistoricoRanking: undefined;
   BuscarUsuarios: undefined;
   PerfilUsuario: { usuarioId: string };
+  // Sprint 3 — complementares
+  Grupos: undefined;
+  Grupo: { grupoId: string };
 };
 
 declare global {

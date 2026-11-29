@@ -1,3 +1,5 @@
+import { aoVivoStrings } from './features/aovivo';
+import { gruposStrings } from './features/grupos';
 import { palpiteStrings } from './features/palpite';
 import { partidaStrings } from './features/partida';
 import { rankingStrings } from './features/ranking';
@@ -393,7 +395,16 @@ function merge(target: Tree, source: Tree): Tree {
   return result;
 }
 
-const FEATURES = [palpiteStrings, partidaStrings, socialStrings, statsStrings, rankingStrings];
+const FEATURES = [
+  palpiteStrings,
+  partidaStrings,
+  socialStrings,
+  statsStrings,
+  rankingStrings,
+  // Sprint 3 — complementares
+  gruposStrings,
+  aoVivoStrings,
+];
 
 export const translations = {
   'pt-BR': FEATURES.reduce((tree, feature) => merge(tree, feature['pt-BR']), base['pt-BR'] as Tree),
