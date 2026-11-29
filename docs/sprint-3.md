@@ -19,7 +19,7 @@ gerado do router por `npm run docs:endpoints`.
 
 ## Verificação
 
-- **Backend:** 454 testes passando, eslint sem avisos.
+- **Backend:** 456 testes passando, eslint sem avisos.
 - **App:** 131 testes passando, `tsc` e eslint sem avisos.
 - **Catálogo de endpoints:** 109 endpoints, conferido com `docs:endpoints --check`.
 - **Emulador Android 13 com o development build** (APK próprio, com Firebase),
@@ -32,7 +32,28 @@ gerado do router por `npm run docs:endpoints`.
     Grupos privados, relatório semanal, preferências e Painel de administração
     com as quatro abas;
   - clima real numa partida dos próximos dias (Belo Horizonte, 20 °C, chuva
-    moderada, vindo do Open-Meteo).
+    moderada, vindo do Open-Meteo), e o fator Clima da análise de confiança
+    com valor real (100, tempo bom) no lugar do neutro;
+  - alerta do motor de notificações de ponta a ponta: favoritar a partida, aproximar o
+    horário, rodar o motor, receber o push "Começa em 30 min." e abrir a partida
+    ao tocar nele; "Começou!" ao marcar a partida como ao vivo;
+  - Não perturbe de 1 hora: o alerta vai para a caixa e é suprimido no celular;
+  - palpite ao vivo por WebSocket: "Tempo real", voto registrado e placar
+    atualizado em 10 s sem tocar na tela;
+  - fila offline: Wi-Fi desligado, palpite guardado, "1 ação aguardando envio"
+    e envio automático ao religar a rede;
+  - correção de resultado pelo admin: reapuração moveu exatamente 40 pontos
+    (14 + 20 + 6), o perfil e o histórico de posições refletiram, desfazer
+    restaurou tudo e repetir a mesma correção não mudou nada;
+  - grupos privados: convite por código, segundo membro entra e aparece no ranking do grupo;
+  - áudio: gravação de 6 s com o microfone do emulador, envio, e reprodução por
+    outra conta na aba Galera;
+  - Modo prática: 20 pts de treino sem alterar pontos nem criar palpite real;
+  - exportação CSV (BOM, `;`, acentos) e PDF semanal válido (1 página);
+  - filtro avançado (Premier League + Agendada) e ligas que acompanho
+    (a Home passa a mostrar só a liga marcada);
+  - moderação: 3 denúncias ocultam, a fila do admin mostra, aprovar devolve;
+  - relatório semanal enviado de verdade pelo Gmail (aceito pelo servidor SMTP).
 
 ## Problemas encontrados na verificação final (B104)
 
@@ -43,14 +64,19 @@ gerado do router por `npm run docs:endpoints`.
 | 3 | Painel admin com a lista empurrada para o pé da tela: o ScrollView horizontal das abas ocupava o espaço livre do cabeçalho | `flexGrow: 0` na fileira de abas |
 | 4 | "Só favoritas" lia uma lista local que ninguém preenchia | passou a usar as favoritas sincronizadas com o servidor (RF38) |
 | 5 | `expo-asset` duplicado por causa do `expo-audio`, o que impedia o build do APK | versão do SDK 56 fixada, uma única cópia |
+| 6 | Envio do áudio falhava com "Sem conexão" mesmo com a API no ar: o fetch do SDK 56 recusa o formato antigo `{uri, name, type}` no FormData (`Unsupported FormDataPart implementation`), e o `.catch` escondia a causa | o arquivo vai como `File` do `expo-file-system`, que é um Blob |
+| 7 | O servidor guardava e servia o áudio com o tipo que o cliente declarava (`audio/mpeg` para um arquivo MP4), o que faz o player recusar | o tipo agora vem da assinatura do arquivo, com teste |
+| 8 | O áudio tocava em loop: ao chegar ao fim o player recarrega a faixa e o autoplay do primeiro toque disparava de novo | autoplay uma vez só; no fim o botão volta a "Ouvir áudio" |
+| 9 | A auditoria registrava logins e cadastros como "anônimo" | o controller informa quem entrou; teste novo |
 
 ## Limitações declaradas
 
 - **Redis:** não estava no ar nesta máquina. O cache cai para memória, e o
   fallback é coberto por teste. O teste de carga foi medido nesse modo.
-- **E-mail do relatório semanal:** a senha de app do Gmail está configurada,
-  mas falta o endereço do remetente (`SMTP_USER`). Sem ele, o relatório é
-  gravado como `.eml` em `backend/storage/outbox`.
+- **E-mail do relatório semanal:** enviado pelo Gmail com senha de app
+  (`SMTP_USER` e `SMTP_PASS` no `backend/.env`, que não vai para o git). O
+  servidor aceitou a mensagem; a entrega na caixa de entrada depende do Gmail.
+  Sem `SMTP_USER`, o relatório é gravado como `.eml` em `backend/storage/outbox`.
 - **Clima:** a coordenada é a da cidade do clube, não a do estádio; clubes da
   mesma cidade caem no mesmo ponto. Cinco estádios ficaram sem cidade
   encontrada e não têm previsão.
