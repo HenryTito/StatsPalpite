@@ -17,18 +17,28 @@ import {
 } from '../../core/ui';
 import { rankingRepository } from '../../infrastructure/repositories/apiRepositories';
 import { useSession } from '../../modules/auth/SessionContext';
+import { useUnreadNotifications } from '../../modules/notifications/useUnreadNotifications';
 import type { RootStackParamList } from '../navigation/types';
 
 type ProfileLink = {
   icon: IconName;
   label: string;
-  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking' | 'MapaEstadios';
+  route:
+    | 'Estatisticas'
+    | 'BuscarUsuarios'
+    | 'HistoricoRanking'
+    | 'MapaEstadios'
+    // Sprint 3 — notificações
+    | 'Notificacoes'
+    | 'Favoritos';
+  badge?: number;
 };
 
 export function PerfilScreen() {
   const { t, locale, setLocale, formatNumber } = useI18n();
   const { user, signOut } = useSession();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const unreadNotifications = useUnreadNotifications();
 
   const links: ProfileLink[] = [
     { icon: 'chart', label: t('profileLinks.stats'), route: 'Estatisticas' },
@@ -36,6 +46,14 @@ export function PerfilScreen() {
     { icon: 'list', label: t('profileLinks.history'), route: 'HistoricoRanking' },
     // RF49: na Sprint 1 o mapa só abria buscando um estádio.
     { icon: 'target', label: t('profileLinks.stadiums'), route: 'MapaEstadios' },
+    // Sprint 3 — notificações
+    {
+      icon: 'bell',
+      label: t('profileLinks.notifications'),
+      route: 'Notificacoes',
+      badge: unreadNotifications,
+    },
+    { icon: 'star', label: t('profileLinks.favorites'), route: 'Favoritos' },
   ];
 
   const { data, loading, error, reload } = useAsync(
@@ -139,6 +157,11 @@ export function PerfilScreen() {
             >
               <Icon name={link.icon} size={20} color={colors.acc} />
               <Text style={styles.linkLabel}>{link.label}</Text>
+              {link.badge ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{link.badge > 99 ? '99+' : link.badge}</Text>
+                </View>
+              ) : null}
               <Icon name="chevron-right" size={18} color={colors.ink3} />
             </Pressable>
           ))}
@@ -173,6 +196,16 @@ export function PerfilScreen() {
 }
 
 const styles = StyleSheet.create({
+  badge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    backgroundColor: colors.accStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 11, fontWeight: '700', color: colors.onAcc },
   header: {
     height: 76,
     backgroundColor: colors.brand,

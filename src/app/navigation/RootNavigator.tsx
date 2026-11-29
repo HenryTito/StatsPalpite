@@ -5,9 +5,11 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { TabBar } from './TabBar';
 import { lazyScreen } from './lazy';
+import { navigationRef } from './navigationRef';
 import type { RootStackParamList, TabParamList } from './types';
 import { colors } from '../../core/theme';
 import { useSession } from '../../modules/auth/SessionContext';
+import { PushBridge } from '../../modules/notifications/PushBridge';
 // Telas do caminho crítico: entram direto no arranque.
 import { HomeScreen } from '../screens/HomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -87,6 +89,19 @@ const PerfilUsuarioScreen = lazyScreen(() =>
   import('../screens/PerfilUsuarioScreen').then((m) => ({ default: m.PerfilUsuarioScreen })),
 );
 
+// Sprint 3 — notificações
+const NotificacoesScreen = lazyScreen(() =>
+  import('../screens/NotificacoesScreen').then((m) => ({ default: m.NotificacoesScreen })),
+);
+const PreferenciasNotificacoesScreen = lazyScreen(() =>
+  import('../screens/PreferenciasNotificacoesScreen').then((m) => ({
+    default: m.PreferenciasNotificacoesScreen,
+  })),
+);
+const FavoritosScreen = lazyScreen(() =>
+  import('../screens/FavoritosScreen').then((m) => ({ default: m.FavoritosScreen })),
+);
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -135,7 +150,9 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer theme={navigationTheme} ref={navigationRef}>
+      {/* Sprint 3 — notificações: registra o push e trata o toque numa notificação. */}
+      <PushBridge />
       <Stack.Navigator
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.sur } }}
       >
@@ -154,6 +171,13 @@ export function RootNavigator() {
             <Stack.Screen name="HistoricoRanking" component={HistoricoRankingScreen} />
             <Stack.Screen name="BuscarUsuarios" component={BuscarUsuariosScreen} />
             <Stack.Screen name="PerfilUsuario" component={PerfilUsuarioScreen} />
+            {/* Sprint 3 — notificações */}
+            <Stack.Screen name="Notificacoes" component={NotificacoesScreen} />
+            <Stack.Screen
+              name="PreferenciasNotificacoes"
+              component={PreferenciasNotificacoesScreen}
+            />
+            <Stack.Screen name="Favoritos" component={FavoritosScreen} />
             <Stack.Group screenOptions={{ presentation: 'modal' }}>
               <Stack.Screen name="Filtros" component={FiltrosScreen} />
               <Stack.Screen name="RegistrarPalpite" component={RegistrarPalpiteScreen} />

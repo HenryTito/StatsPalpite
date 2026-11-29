@@ -1,6 +1,8 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { setupAlertChannels } from './channels';
+
 /**
  * Notificação local disparada 5 minutos antes do início da partida (RF43).
  *
@@ -29,7 +31,7 @@ type NotificationsModule = any;
 let cachedModule: NotificationsModule | null = null;
 let loadFailed = false;
 
-function loadNotifications(): NotificationsModule | null {
+export function loadNotifications(): NotificationsModule | null {
   if (cachedModule) return cachedModule;
   if (loadFailed) return null;
 
@@ -80,6 +82,8 @@ export async function configureNotifications(): Promise<boolean> {
         name: 'Partidas',
         importance: Notifications.AndroidImportance.DEFAULT,
       });
+      // RF78: um canal por tipo de alerta, cada um com o próprio som.
+      await setupAlertChannels(Notifications);
     }
 
     const current = await Notifications.getPermissionsAsync();
@@ -147,4 +151,4 @@ export function scheduledCount(): number {
   return scheduled.size;
 }
 
-export { MINUTES_BEFORE };
+export { MINUTES_BEFORE, isExpoGo };

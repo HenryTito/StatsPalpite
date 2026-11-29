@@ -41,7 +41,8 @@ export type IconName =
   | 'replay'
   | 'layers'
   | 'shirt'
-  | 'plus';
+  | 'plus'
+  | 'share';
 
 type Props = {
   name: IconName;
@@ -360,6 +361,17 @@ export function Icon({
       return (
         <Svg {...common} fill="none">
           <Path d="M5 12h14" stroke={stroke} strokeWidth={strokeWidth} />
+        </Svg>
+      );
+    case 'share':
+      return (
+        <Svg {...common} fill="none">
+          <Path d="M12 3v12M7 8l5-5 5 5" stroke={stroke} strokeWidth={strokeWidth} />
+          <Path
+            d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+          />
         </Svg>
       );
     case 'plus':

@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FavoriteStar } from './partida/FavoriteStar';
 import { Placar } from './partida/Placar';
 import { ApiError } from '../../core/api/ApiError';
 import type { MatchDetail } from '../../core/api/types';
@@ -141,14 +142,18 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
           back="arrow"
           onBack={() => navigation.goBack()}
           right={
-            <Pressable
-              onPress={() => sharePredictionCard(shareRef, { fileName: 'partida' })}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('share.button')}
-            >
-              <Icon name="star" size={22} color={colors.warn} fill={colors.warn} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              {/* Sprint 3 — RF38: a estrela agora favorita; compartilhar ganhou ícone próprio. */}
+              <FavoriteStar matchId={matchId} />
+              <Pressable
+                onPress={() => sharePredictionCard(shareRef, { fileName: 'partida' })}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('share.button')}
+              >
+                <Icon name="share" size={22} color={colors.ink} />
+              </Pressable>
+            </View>
           }
         />
       }
@@ -323,6 +328,7 @@ export function DetalhePartidaScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   content: { paddingBottom: spacing.xxxl },
   shareArea: { gap: spacing.md, backgroundColor: colors.sur },
   tiles: { flexDirection: 'row', gap: 10 },

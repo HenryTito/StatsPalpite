@@ -25,7 +25,8 @@
         "backgroundColor": "#E35A00"
       },
       "package": "com.statspalpite.app",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-splash-screen",
@@ -35,7 +36,20 @@
       "@react-native-community/datetimepicker",
       "expo-sqlite",
       "expo-sharing",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#E35A00",
+          "sounds": [
+            "./assets/sounds/apito.wav",
+            "./assets/sounds/gol.wav",
+            "./assets/sounds/lembrete.wav",
+            "./assets/sounds/alerta.wav"
+          ]
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
