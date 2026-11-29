@@ -62,6 +62,14 @@ const BoletimRodadaScreen = lazyScreen(() =>
   import('../screens/BoletimRodadaScreen').then((m) => ({ default: m.BoletimRodadaScreen })),
 );
 
+// Sprint 3 — offline/gamificação
+const ConquistasScreen = lazyScreen(() =>
+  import('../screens/ConquistasScreen').then((m) => ({ default: m.ConquistasScreen })),
+);
+const PraticaScreen = lazyScreen(() =>
+  import('../screens/PraticaScreen').then((m) => ({ default: m.PraticaScreen })),
+);
+
 // Sprint 2
 const FeedScreen = lazyScreen(() =>
   import('../screens/FeedScreen').then((m) => ({ default: m.FeedScreen })),
@@ -154,6 +162,9 @@ export function RootNavigator() {
             <Stack.Screen name="HistoricoRanking" component={HistoricoRankingScreen} />
             <Stack.Screen name="BuscarUsuarios" component={BuscarUsuariosScreen} />
             <Stack.Screen name="PerfilUsuario" component={PerfilUsuarioScreen} />
+            {/* Sprint 3 — offline/gamificação */}
+            <Stack.Screen name="Conquistas" component={ConquistasScreen} />
+            <Stack.Screen name="Pratica" component={PraticaScreen} />
             <Stack.Group screenOptions={{ presentation: 'modal' }}>
               <Stack.Screen name="Filtros" component={FiltrosScreen} />
               <Stack.Screen name="RegistrarPalpite" component={RegistrarPalpiteScreen} />

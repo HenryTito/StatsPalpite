@@ -22,7 +22,15 @@ import type { RootStackParamList } from '../navigation/types';
 type ProfileLink = {
   icon: IconName;
   label: string;
-  route: 'Estatisticas' | 'BuscarUsuarios' | 'HistoricoRanking' | 'MapaEstadios';
+  route:
+    | 'Estatisticas'
+    | 'BuscarUsuarios'
+    | 'HistoricoRanking'
+    | 'MapaEstadios'
+    // Sprint 3 — offline/gamificação
+    | 'Conquistas'
+    | 'Pratica'
+    | 'Offline';
 };
 
 export function PerfilScreen() {
@@ -36,6 +44,10 @@ export function PerfilScreen() {
     { icon: 'list', label: t('profileLinks.history'), route: 'HistoricoRanking' },
     // RF49: na Sprint 1 o mapa só abria buscando um estádio.
     { icon: 'target', label: t('profileLinks.stadiums'), route: 'MapaEstadios' },
+    // Sprint 3 — offline/gamificação
+    { icon: 'trophy', label: t('profileLinks.achievements'), route: 'Conquistas' },
+    { icon: 'replay', label: t('profileLinks.practice'), route: 'Pratica' },
+    { icon: 'lock', label: t('profileLinks.offline'), route: 'Offline' },
   ];
 
   const { data, loading, error, reload } = useAsync(

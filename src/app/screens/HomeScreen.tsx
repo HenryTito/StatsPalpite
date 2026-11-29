@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DesafioDoDia } from './home/DesafioDoDia';
 import { DicaDoDia } from './home/DicaDoDia';
 import { PartidaCard } from './home/PartidaCard';
 import { toPartida } from './home/toPartida';
@@ -179,6 +180,8 @@ export function HomeScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.acc} />
           }
         >
+          {/* Sprint 3 — gamificação: desafio do dia (RF61). */}
+          <DesafioDoDia onOpen={(id) => navigation.navigate('DetalhePartida', { partidaId: id })} />
           <DicaDoDia onOpen={(id) => navigation.navigate('DetalhePartida', { partidaId: id })} />
 
           <Pressable

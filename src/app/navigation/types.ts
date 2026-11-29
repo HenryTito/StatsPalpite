@@ -32,6 +32,9 @@ export type RootStackParamList = {
   HistoricoRanking: undefined;
   BuscarUsuarios: undefined;
   PerfilUsuario: { usuarioId: string };
+  // Sprint 3 — offline/gamificação
+  Conquistas: undefined;
+  Pratica: undefined;
 };
 
 declare global {
